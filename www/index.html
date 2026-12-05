@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundCoach RTA</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; color: #38bdf8; }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #334155;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #22c55e;
+      color: #052e16;
+    }
+    button.activo {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; }
+    .valor { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .alerta {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      text-align: center;
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .alerta.peligro {
+      background: #7f1d1d;
+      color: #fecaca;
+      border-color: #ef4444;
+    }
+    canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+      background: #090d16;
+      border-radius: 8px;
+    }
+    .nivel-barra-fondo {
+      width: 100%;
+      height: 18px;
+      background: #090d16;
+      border-radius: 9px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .nivel-barra {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.06s linear;
+    }
+  </style>
+</head>
+<body>
+  <h1>SoundCoach — Analizador en Vivo</h1>
+
+  <button id="btnToggle" type="button">Iniciar micrófono</button>
+
+  <div class="card">
+    <div class="label">Espectro en tiempo real (RTA)</div>
+    <canvas id="rtaCanvas" width="600" height="220"></canvas>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Frecuencia dominante</div>
+      <div class="valor" id="freqValor">-- Hz</div>
+    </div>
+    <div class="card">
+      <div class="label">Nivel de entrada</div>
+      <div class="valor" id="dbValor">-- dB</div>
+      <div class="nivel-barra-fondo">
+        <div class="nivel-barra" id="nivelBarra"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alerta" id="alertaFeedback">Micrófono detenido</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

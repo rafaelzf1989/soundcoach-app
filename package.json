@@ -1,0 +1,9 @@
+{
+  "name": "soundcoach-app",
+  "version": "1.0.0",
+  "description": "Analizador de audio en vivo y detector de acoples con Capacitor",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "echo Web app lista"
+  }
+}
