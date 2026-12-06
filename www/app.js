@@ -1,8 +1,14 @@
+// --- ESTADO ANALIZADOR RTA ---
 let audioCtx = null;
 let analyser = null;
 let micStream = null;
 let animId = null;
 let activo = false;
+
+const tabRta = document.getElementById("tabRta");
+const tabGen = document.getElementById("tabGen");
+const vistaRta = document.getElementById("vistaRta");
+const vistaGen = document.getElementById("vistaGen");
 
 const btnToggle = document.getElementById("btnToggle");
 const canvas = document.getElementById("rtaCanvas");
@@ -12,6 +18,22 @@ const dbValor = document.getElementById("dbValor");
 const nivelBarra = document.getElementById("nivelBarra");
 const alertaFeedback = document.getElementById("alertaFeedback");
 
+// --- CAMBIO DE PESTAÑAS ---
+tabRta.addEventListener("click", () => {
+  tabRta.classList.add("activa");
+  tabGen.classList.remove("activa");
+  vistaRta.classList.add("activa");
+  vistaGen.classList.remove("activa");
+});
+
+tabGen.addEventListener("click", () => {
+  tabGen.classList.add("activa");
+  tabRta.classList.remove("activa");
+  vistaGen.classList.add("activa");
+  vistaRta.classList.remove("activa");
+});
+
+// --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
   if (animId) cancelAnimationFrame(animId);
@@ -19,7 +41,7 @@ function detenerAudio() {
     micStream.getTracks().forEach(t => t.stop());
     micStream = null;
   }
-  if (audioCtx) {
+  if (audioCtx && !genActivo) {
     audioCtx.close();
     audioCtx = null;
   }
@@ -32,7 +54,12 @@ function detenerAudio() {
 async function iniciarAudio() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContextClass();
+    if (!audioCtx || audioCtx.state === "closed") {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      await audioCtx.resume();
+    }
 
     micStream = await navigator.mediaDevices.getUserMedia({
       audio: {
@@ -146,4 +173,171 @@ function dibujar() {
 btnToggle.addEventListener("click", () => {
   if (activo) detenerAudio();
   else iniciarAudio();
+});
+
+// --- ESTADO Y FUNCIONES GENERADOR DE TONOS ---
+let genActivo = false;
+let genTipo = "sine"; // "sine" | "pink" | "white"
+let genFreq = 1000;
+let genVol = 0.25;
+let genPan = 0;
+
+let oscNode = null;
+let noiseNode = null;
+let gainNode = null;
+let panNode = null;
+
+const btnGenToggle = document.getElementById("btnGenToggle");
+const cardFrecuencia = document.getElementById("cardFrecuencia");
+const sliderFreq = document.getElementById("sliderFreq");
+const genFreqTexto = document.getElementById("genFreqTexto");
+const sliderVol = document.getElementById("sliderVol");
+const genVolTexto = document.getElementById("genVolTexto");
+
+function crearBufferRuido(ctxRef, tipo) {
+  const bufferSize = ctxRef.sampleRate * 3;
+  const buffer = ctxRef.createBuffer(1, bufferSize, ctxRef.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  if (tipo === "white") {
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+  } else if (tipo === "pink") {
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+      b6 = white * 0.115926;
+    }
+  }
+  return buffer;
+}
+
+function detenerGenerador() {
+  genActivo = false;
+  if (oscNode) {
+    try { oscNode.stop(); oscNode.disconnect(); } catch (e) {}
+    oscNode = null;
+  }
+  if (noiseNode) {
+    try { noiseNode.stop(); noiseNode.disconnect(); } catch (e) {}
+    noiseNode = null;
+  }
+  if (gainNode) {
+    try { gainNode.disconnect(); } catch (e) {}
+    gainNode = null;
+  }
+  if (panNode) {
+    try { panNode.disconnect(); } catch (e) {}
+    panNode = null;
+  }
+  if (audioCtx && !activo) {
+    audioCtx.close();
+    audioCtx = null;
+  }
+  btnGenToggle.textContent = "Encender generador";
+  btnGenToggle.classList.remove("activo");
+}
+
+async function iniciarGenerador() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!audioCtx || audioCtx.state === "closed") {
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === "suspended") {
+    await audioCtx.resume();
+  }
+
+  gainNode = audioCtx.createGain();
+  gainNode.gain.setValueAtTime(genVol * 0.4, audioCtx.currentTime);
+
+  if (audioCtx.createStereoPanner) {
+    panNode = audioCtx.createStereoPanner();
+    panNode.pan.setValueAtTime(genPan, audioCtx.currentTime);
+    gainNode.connect(panNode);
+    panNode.connect(audioCtx.destination);
+  } else {
+    gainNode.connect(audioCtx.destination);
+  }
+
+  if (genTipo === "sine") {
+    oscNode = audioCtx.createOscillator();
+    oscNode.type = "sine";
+    oscNode.frequency.setValueAtTime(genFreq, audioCtx.currentTime);
+    oscNode.connect(gainNode);
+    oscNode.start();
+  } else {
+    noiseNode = audioCtx.createBufferSource();
+    noiseNode.buffer = crearBufferRuido(audioCtx, genTipo);
+    noiseNode.loop = true;
+    noiseNode.connect(gainNode);
+    noiseNode.start();
+  }
+
+  genActivo = true;
+  btnGenToggle.textContent = "Apagar generador";
+  btnGenToggle.classList.add("activo");
+}
+
+function actualizarFrecuencia(nuevaFreq) {
+  genFreq = Math.max(20, Math.min(16000, Number(nuevaFreq)));
+  sliderFreq.value = genFreq;
+  genFreqTexto.textContent = genFreq >= 1000 ? (genFreq / 1000).toFixed(genFreq % 1000 === 0 ? 0 : 1) + " kHz" : genFreq + " Hz";
+  if (oscNode && audioCtx) {
+    oscNode.frequency.setValueAtTime(genFreq, audioCtx.currentTime);
+  }
+}
+
+document.querySelectorAll("[data-tipo]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    document.querySelectorAll("[data-tipo]").forEach(b => b.classList.remove("seleccionado"));
+    btn.classList.add("seleccionado");
+    genTipo = btn.getAttribute("data-tipo");
+    cardFrecuencia.style.opacity = genTipo === "sine" ? "1" : "0.45";
+
+    if (genActivo) {
+      detenerGenerador();
+      await iniciarGenerador();
+    }
+  });
+});
+
+sliderFreq.addEventListener("input", e => actualizarFrecuencia(e.target.value));
+
+document.querySelectorAll(".preset-freq").forEach(btn => {
+  btn.addEventListener("click", () => {
+    actualizarFrecuencia(btn.getAttribute("data-hz"));
+  });
+});
+
+document.querySelectorAll(".canal-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado"));
+    btn.classList.add("seleccionado");
+    genPan = Number(btn.getAttribute("data-pan"));
+    if (panNode && audioCtx) {
+      panNode.pan.setValueAtTime(genPan, audioCtx.currentTime);
+    }
+  });
+});
+
+sliderVol.addEventListener("input", e => {
+  const pct = Number(e.target.value);
+  genVol = pct / 100;
+  genVolTexto.textContent = pct + " %";
+  if (gainNode && audioCtx) {
+    gainNode.gain.setValueAtTime(genVol * 0.4, audioCtx.currentTime);
+  }
+});
+
+btnGenToggle.addEventListener("click", () => {
+  if (genActivo) detenerGenerador();
+  else iniciarGenerador();
 });

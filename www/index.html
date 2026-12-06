@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SoundCoach RTA</title>
+  <title>SoundCoach Pro</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -15,14 +15,39 @@
       flex-direction: column;
       gap: 14px;
     }
-    h1 { margin: 0; font-size: 1.35rem; color: #38bdf8; }
+    h1 { margin: 0; font-size: 1.3rem; color: #38bdf8; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #1e293b;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+    .tab-btn {
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: transparent;
+      color: #94a3b8;
+    }
+    .tab-btn.activa {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+    .vista { display: none; flex-direction: column; gap: 14px; }
+    .vista.activa { display: flex; }
     .card {
       background: #1e293b;
       border-radius: 12px;
       padding: 14px;
       border: 1px solid #334155;
     }
-    button {
+    .btn-principal {
       width: 100%;
       padding: 15px;
       font-size: 1.05rem;
@@ -33,7 +58,7 @@
       background: #22c55e;
       color: #052e16;
     }
-    button.activo {
+    .btn-principal.activo {
       background: #ef4444;
       color: #ffffff;
     }
@@ -42,15 +67,20 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .label { font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.03em; }
     .valor { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
     .alerta {
-      margin-top: 10px;
-      padding: 10px;
+      padding: 11px;
       border-radius: 8px;
       font-weight: 700;
       text-align: center;
-      background: #0f172a;
+      background: #1e293b;
       color: #cbd5e1;
       border: 1px solid #475569;
     }
@@ -61,16 +91,17 @@
     }
     canvas {
       width: 100%;
-      height: 220px;
+      height: 210px;
       display: block;
       background: #090d16;
       border-radius: 8px;
+      margin-top: 8px;
     }
     .nivel-barra-fondo {
       width: 100%;
-      height: 18px;
+      height: 16px;
       background: #090d16;
-      border-radius: 9px;
+      border-radius: 8px;
       overflow: hidden;
       margin-top: 6px;
     }
@@ -80,33 +111,114 @@
       background: #22c55e;
       transition: width 0.06s linear;
     }
+    .opcion-btn {
+      padding: 10px 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .opcion-btn.seleccionado {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin-top: 10px;
+      accent-color: #38bdf8;
+      height: 28px;
+    }
+    .fila-valor {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
   </style>
 </head>
 <body>
-  <h1>SoundCoach — Analizador en Vivo</h1>
+  <h1>SoundCoach — Herramientas en Vivo</h1>
 
-  <button id="btnToggle" type="button">Iniciar micrófono</button>
-
-  <div class="card">
-    <div class="label">Espectro en tiempo real (RTA)</div>
-    <canvas id="rtaCanvas" width="600" height="220"></canvas>
+  <div class="tabs">
+    <button class="tab-btn activa" id="tabRta" type="button">Analizador (RTA)</button>
+    <button class="tab-btn" id="tabGen" type="button">Generador de Tonos</button>
   </div>
 
-  <div class="grid">
+  <!-- VISTA 1: ANALIZADOR RTA -->
+  <div class="vista activa" id="vistaRta">
+    <button id="btnToggle" class="btn-principal" type="button">Iniciar micrófono</button>
+
     <div class="card">
-      <div class="label">Frecuencia dominante</div>
-      <div class="valor" id="freqValor">-- Hz</div>
+      <div class="label">Espectro en tiempo real (RTA)</div>
+      <canvas id="rtaCanvas" width="600" height="210"></canvas>
     </div>
-    <div class="card">
-      <div class="label">Nivel de entrada</div>
-      <div class="valor" id="dbValor">-- dB</div>
-      <div class="nivel-barra-fondo">
-        <div class="nivel-barra" id="nivelBarra"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Frecuencia dominante</div>
+        <div class="valor" id="freqValor">-- Hz</div>
+      </div>
+      <div class="card">
+        <div class="label">Nivel de entrada</div>
+        <div class="valor" id="dbValor">-- dB</div>
+        <div class="nivel-barra-fondo">
+          <div class="nivel-barra" id="nivelBarra"></div>
+        </div>
       </div>
     </div>
+
+    <div class="alerta" id="alertaFeedback">Micrófono detenido</div>
   </div>
 
-  <div class="alerta" id="alertaFeedback">Micrófono detenido</div>
+  <!-- VISTA 2: GENERADOR DE TONOS -->
+  <div class="vista" id="vistaGen">
+    <button id="btnGenToggle" class="btn-principal" type="button">Encender generador</button>
+
+    <div class="card">
+      <div class="label">Tipo de señal</div>
+      <div class="grid-3">
+        <button class="opcion-btn seleccionado" data-tipo="sine" type="button">Tono Puro</button>
+        <button class="opcion-btn" data-tipo="pink" type="button">Ruido Rosa</button>
+        <button class="opcion-btn" data-tipo="white" type="button">Ruido Blanco</button>
+      </div>
+    </div>
+
+    <div class="card" id="cardFrecuencia">
+      <div class="fila-valor">
+        <span class="label">Frecuencia del tono</span>
+        <span class="valor" id="genFreqTexto">1000 Hz</span>
+      </div>
+      <input id="sliderFreq" type="range" min="20" max="16000" value="1000" step="1" />
+      <div class="grid-3">
+        <button class="opcion-btn preset-freq" data-hz="60" type="button">60 Hz</button>
+        <button class="opcion-btn preset-freq" data-hz="100" type="button">100 Hz</button>
+        <button class="opcion-btn preset-freq" data-hz="250" type="button">250 Hz</button>
+        <button class="opcion-btn preset-freq" data-hz="1000" type="button">1 kHz</button>
+        <button class="opcion-btn preset-freq" data-hz="4000" type="button">4 kHz</button>
+        <button class="opcion-btn preset-freq" data-hz="10000" type="button">10 kHz</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Canal de salida (Paneo L / R)</div>
+      <div class="grid-3">
+        <button class="opcion-btn canal-btn" data-pan="-1" type="button">Solo Izq (L)</button>
+        <button class="opcion-btn canal-btn seleccionado" data-pan="0" type="button">Ambos (L+R)</button>
+        <button class="opcion-btn canal-btn" data-pan="1" type="button">Solo Der (R)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="fila-valor">
+        <span class="label">Volumen de salida</span>
+        <span class="valor" id="genVolTexto">25 %</span>
+      </div>
+      <input id="sliderVol" type="range" min="0" max="100" value="25" step="1" />
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
