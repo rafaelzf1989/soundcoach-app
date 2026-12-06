@@ -235,7 +235,6 @@ function makeDraggable(knobId) {
     const currentTime = new Date().getTime();
     const tapLength = currentTime - lastTap;
     if (tapLength < 300 && tapLength > 0) {
-      // Doble toque detectado: Resetear a 0 (centro)
       knob.style.transform = "rotate(0deg)";
       updateValueDisplay(0);
       const path = document.getElementById('path-' + knobId.split("-")[1]);
@@ -367,6 +366,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("eqcText").textContent = currentEqData.text;
       const calcGain = (v) => ((v + 15) / 30) * 270 - 135;
       setKnobAngle("knob-low", calcGain(currentEqData.low)); setKnobAngle("knob-mid", calcGain(currentEqData.mid)); setKnobAngle("knob-high", calcGain(currentEqData.high));
+      
+      // Actualizar textos numéricos
+      document.getElementById("val-low").textContent = currentEqData.low + " dB";
+      document.getElementById("val-mid").textContent = currentEqData.mid + " dB";
+      document.getElementById("val-high").textContent = currentEqData.high + " dB";
+      document.getElementById("val-freq").textContent = currentEqData.freq >= 1000 ? (currentEqData.freq/1000).toFixed(1) + " kHz" : currentEqData.freq + " Hz";
+
       document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none");
       document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
     });
@@ -531,7 +537,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPresets();
   });
 
-  // Iniciar lista
   renderPresets();
 });
 
