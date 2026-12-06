@@ -210,6 +210,66 @@
   margin-top: 4px;
 }
 /* ===== Fin ETAPA 3.b estilos ===== */
+
+/* ===== ETAPA 4: estilos Anti-Feedback ===== */
+#btnStartFb {
+  background: #2a6fdb;
+  color: #fff;
+  border: 0;
+  padding: 14px 20px;
+  border-radius: 8px;
+  font-size: 1.1em;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+  font-weight: bold;
+}
+#btnStartFb:active { background: #1c4e9e; }
+
+#fbDisplay {
+  margin-top: 20px;
+  background: #1c1f24;
+  border: 1px solid #2c3038;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.fb-alert {
+  font-size: 1.2em;
+  font-weight: bold;
+  color: #fbbf24; /* Amarillo */
+  margin-bottom: 16px;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.1);
+}
+.fb-alert.peligro {
+  color: #f87171; /* Rojo */
+  background: rgba(248, 113, 113, 0.2);
+  animation: parpadeo 0.8s infinite;
+}
+
+@keyframes parpadeo {
+  0% { opacity: 1; }
+  50% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+#fbResult p {
+  margin: 12px 0;
+  font-size: 1em;
+  color: #bbb;
+}
+#fbResult strong {
+  font-size: 1.3em;
+  color: #fff;
+  margin-left: 8px;
+}
+#fbFreq { color: #6cf !important; }
+#fbAction { color: #4ade80 !important; } /* Verde */
+
+/* ===== Fin ETAPA 4 estilos ===== */
   </style>
 </head>
 <body>
@@ -220,6 +280,7 @@
     <button class="tab-btn" id="tabGen" type="button">Generador de Tonos</button>
     <button class="tab-btn" id="tabGuia" type="button">Guia EQ</button>
     <button class="tab-btn" id="tabEntrena" type="button">Entrenamiento</button>
+    <button class="tab-btn" id="tabAntiFb" type="button">Anti-Feedback</button>
   </div>
 
   <!-- VISTA 1: ANALIZADOR RTA -->
@@ -315,6 +376,19 @@
     <button id="btnPlayTrain" type="button">Reproducir tono</button>
     <p id="trainerFeedback">Pulsa "Reproducir tono" para empezar.</p>
     <p id="trainerScore">Aciertos: 0 / 0</p>
+  </section>
+  <section id="vistaAntiFb" class="vista">
+    <h2>Detector de Acople</h2>
+    <p>Escucha el entorno y te indica qué banda bajar en el EQ gráfico de tu Behringer.</p>
+    <button id="btnStartFb" type="button" class="primary-btn">▶ Iniciar Detección</button>
+    <div id="fbDisplay" style="display: none;">
+      <div id="fbAlert" class="fb-alert">Buscando acople...</div>
+      <div id="fbResult">
+        <p>Frecuencia detectada: <strong id="fbFreq">--- Hz</strong></p>
+        <p>Banda en tu consola: <strong id="fbBand">---</strong></p>
+        <p>Acción sugerida: <strong id="fbAction">---</strong></p>
+      </div>
+    </div>
   </section>
 </body>
 </html>

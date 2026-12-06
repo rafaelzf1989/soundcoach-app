@@ -20,7 +20,7 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Guia","Entrena"].forEach(function(n){
+  ["Rta","Gen","Guia","Entrena","AntiFb"].forEach(function(n){
     var t = document.getElementById("tab"+n);
     var v = document.getElementById("vista"+n);
     if (t) t.classList.toggle("activa", n===nombre);
@@ -31,6 +31,7 @@ tabRta.addEventListener("click", function(){ mostrarVista("Rta"); });
 tabGen.addEventListener("click", function(){ mostrarVista("Gen"); });
 document.getElementById("tabGuia").addEventListener("click", function(){ mostrarVista("Guia"); });
 document.getElementById("tabEntrena").addEventListener("click", function(){ mostrarVista("Entrena"); });
+document.getElementById("tabAntiFb").addEventListener("click", function(){ mostrarVista("AntiFb"); });
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -502,3 +503,125 @@ if (document.readyState === "loading") {
 } else {
   initTrainer();
 }
+
+/* ===== ETAPA 4: Detector de Acople ===== */
+
+// Frecuencias del EQ gráfico de 9 bandas de la Behringer Xenyx X1832USB
+const BEHRINGER_BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+let fbAnalyser = null;
+let fbSource = null;
+let fbMicStream = null;
+let fbAnimId = null;
+let fbActive = false;
+
+// Función para encontrar la banda de la Behringer más cercana a la frecuencia detectada
+function getBehringerBand(freq) {
+  let closest = BEHRINGER_BANDS[0];
+  let minDiff = Math.abs(freq - closest);
+  for (let i = 1; i < BEHRINGER_BANDS.length; i++) {
+    let diff = Math.abs(freq - BEHRINGER_BANDS[i]);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = BEHRINGER_BANDS[i];
+    }
+  }
+  return closest;
+}
+
+// Formatear la frecuencia para mostrarla bonita (ej. 1 kHz en vez de 1000 Hz)
+function formatFreq(f) {
+  if (f >= 1000) return (f / 1000).toFixed(1).replace('.0', '') + ' kHz';
+  return f + ' Hz';
+}
+
+function startFbDetection() {
+  if (fbActive) return;
+  const ac = ensureAudioCtx();
+  
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } })
+    .then(function(stream) {
+      fbMicStream = stream;
+      fbSource = ac.createMediaStreamSource(stream);
+      fbAnalyser = ac.createAnalyser();
+      fbAnalyser.fftSize = 2048;
+      fbAnalyser.smoothingTimeConstant = 0.3;
+      fbSource.connect(fbAnalyser);
+      
+      fbActive = true;
+      document.getElementById("fbDisplay").style.display = "block";
+      document.getElementById("btnStartFb").textContent = "⏹ Detener";
+      document.getElementById("btnStartFb").style.background = "#f87171";
+      
+      detectFbLoop();
+    })
+    .catch(function(err) {
+      alert("Error al acceder al micrófono: " + err.message);
+    });
+}
+
+function stopFbDetection() {
+  fbActive = false;
+  if (fbAnimId) cancelAnimationFrame(fbAnimId);
+  if (fbMicStream) {
+    fbMicStream.getTracks().forEach(function(t) { t.stop(); });
+    fbMicStream = null;
+  }
+  if (fbSource) { fbSource.disconnect(); fbSource = null; }
+  if (fbAnalyser) { fbAnalyser.disconnect(); fbAnalyser = null; }
+  
+  document.getElementById("fbDisplay").style.display = "none";
+  const btn = document.getElementById("btnStartFb");
+  btn.textContent = "▶ Iniciar Detección";
+  btn.style.background = "#2a6fdb";
+}
+
+function detectFbLoop() {
+  if (!fbActive || !fbAnalyser) return;
+  
+  const bufferLength = fbAnalyser.frequencyBinCount;
+  const dataArray = new Float32Array(bufferLength);
+  fbAnalyser.getFloatFrequencyData(dataArray);
+  
+  // Buscar el pico más alto (ignorando frecuencias muy bajas, menores a 100 Hz)
+  let maxVal = -Infinity;
+  let maxIndex = -1;
+  for (let i = 0; i < bufferLength; i++) {
+    const freq = i * (fbAnalyser.context.sampleRate / 2) / bufferLength;
+    if (freq < 100) continue; // Ignorar ruido de baja frecuencia
+    if (dataArray[i] > maxVal) {
+      maxVal = dataArray[i];
+      maxIndex = i;
+    }
+  }
+  
+  // Si el pico es muy alto (cerca del acople), actualizamos la pantalla
+  // Un valor típico de acople suele estar por encima de -30 dB
+  if (maxVal > -30 && maxIndex !== -1) {
+    const freq = maxIndex * (fbAnalyser.context.sampleRate / 2) / bufferLength;
+    const banda = getBehringerBand(freq);
+    
+    document.getElementById("fbAlert").textContent = "¡ACOPLE DETECTADO!";
+    document.getElementById("fbAlert").className = "fb-alert peligro";
+    document.getElementById("fbFreq").textContent = formatFreq(Math.round(freq));
+    document.getElementById("fbBand").textContent = formatFreq(banda);
+    document.getElementById("fbAction").textContent = "Baja " + formatFreq(banda) + " en el EQ gráfico";
+  } else {
+    document.getElementById("fbAlert").textContent = "Buscando acople...";
+    document.getElementById("fbAlert").className = "fb-alert";
+    document.getElementById("fbFreq").textContent = "--- Hz";
+    document.getElementById("fbBand").textContent = "---";
+    document.getElementById("fbAction").textContent = "---";
+  }
+  
+  fbAnimId = requestAnimationFrame(detectFbLoop);
+}
+
+// Conectar el botón de Iniciar/Detener
+document.getElementById("btnStartFb").addEventListener("click", function() {
+  if (fbActive) {
+    stopFbDetection();
+  } else {
+    startFbDetection();
+  }
+});
