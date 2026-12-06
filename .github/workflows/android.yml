@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar código
+      - name: Descargar codigo
         uses: actions/checkout@v4
 
       - name: Configurar Node.js
@@ -29,17 +29,26 @@ jobs:
           npx cap init "SoundCoach" "com.rafael.soundcoach" --web-dir www
           npx cap add android
 
-      - name: Agregar permiso de micrófono
+      - name: Ajustar SDK y permiso de microfono
         run: |
           python3 -c '
+          import glob
+          for p in glob.glob("android/**/variables.gradle", recursive=True):
+              with open(p, "r", encoding="utf-8") as f:
+                  t = f.read()
+              t = t.replace("minSdkVersion = 22", "minSdkVersion = 24")
+              t = t.replace("compileSdkVersion = 33", "compileSdkVersion = 34")
+              t = t.replace("targetSdkVersion = 33", "targetSdkVersion = 34")
+              with open(p, "w", encoding="utf-8") as f:
+                  f.write(t)
+
           p = "android/app/src/main/AndroidManifest.xml"
           with open(p, "r", encoding="utf-8") as f:
               txt = f.read()
-          perm = "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n"
-          if perm.strip() not in txt:
-              txt = txt.replace("<manifest ", "<manifest ", 1)
+          perm = "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />"
+          if perm not in txt:
               idx = txt.find(">") + 1
-              txt = txt[:idx] + "\n    " + perm.strip() + txt[idx:]
+              txt = txt[:idx] + "\n    " + perm + txt[idx:]
           with open(p, "w", encoding="utf-8") as f:
               f.write(txt)
           '
@@ -51,7 +60,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
