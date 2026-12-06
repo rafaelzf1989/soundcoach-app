@@ -32,7 +32,8 @@ jobs:
       - name: Ajustar SDK y permiso de microfono
         run: |
           python3 -c '
-          import glob
+          import glob, xml.etree.ElementTree as ET
+
           for p in glob.glob("android/**/variables.gradle", recursive=True):
               with open(p, "r", encoding="utf-8") as f:
                   t = f.read()
@@ -42,15 +43,20 @@ jobs:
               with open(p, "w", encoding="utf-8") as f:
                   f.write(t)
 
-          p = "android/app/src/main/AndroidManifest.xml"
-          with open(p, "r", encoding="utf-8") as f:
-              txt = f.read()
-          perm = "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />"
-          if perm not in txt:
-              idx = txt.find(">") + 1
-              txt = txt[:idx] + "\n    " + perm + txt[idx:]
-          with open(p, "w", encoding="utf-8") as f:
-              f.write(txt)
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest_path)
+          root = tree.getroot()
+          perm_name = "{http://schemas.android.com/apk/res/android}name"
+          perm_val = "android.permission.RECORD_AUDIO"
+          existe = any(
+              elem.tag.endswith("uses-permission") and elem.attrib.get(perm_name) == perm_val
+              for elem in root
+          )
+          if not existe:
+              perm_elem = ET.Element("uses-permission", {perm_name: perm_val})
+              root.insert(0, perm_elem)
+          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
           '
 
       - name: Sincronizar web con Android
