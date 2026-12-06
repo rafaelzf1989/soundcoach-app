@@ -20,20 +20,12 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Guia","Entrena","AntiFb","RingOut","EqConsola"].forEach(function(n){
-    var t = document.getElementById("tab"+n);
+  ["Rta","Gen","Entrena","AntiFb","RingOut","EqConsola"].forEach(function(n){
     var v = document.getElementById("vista"+n);
-    if (t) t.classList.toggle("activa", n===nombre);
     if (v) v.classList.toggle("activa", n===nombre);
   });
 }
-tabRta.addEventListener("click", function(){ mostrarVista("Rta"); });
-tabGen.addEventListener("click", function(){ mostrarVista("Gen"); });
-document.getElementById("tabGuia").addEventListener("click", function(){ mostrarVista("Guia"); });
-document.getElementById("tabEntrena").addEventListener("click", function(){ mostrarVista("Entrena"); });
-document.getElementById("tabAntiFb").addEventListener("click", function(){ mostrarVista("AntiFb"); });
-document.getElementById("tabRingOut").addEventListener("click", function(){ mostrarVista("RingOut"); });
-document.getElementById("tabEqConsola").addEventListener("click", function(){ mostrarVista("EqConsola"); });
+
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -887,3 +879,59 @@ if (document.readyState === "loading") {
 } else {
   initEqConsola();
 }
+
+
+/* ===== ETAPA 8: Logica del Menu, FAB y Modal ===== */
+document.addEventListener("DOMContentLoaded", function() {
+  const fab = document.getElementById("fabMenu");
+  const sideMenu = document.getElementById("sideMenu");
+  const overlay = document.getElementById("menuOverlay");
+  const menuItems = document.querySelectorAll(".menu-item");
+
+  // Logica del menu lateral
+  if (fab && sideMenu && overlay) {
+    fab.addEventListener("click", function() {
+      sideMenu.classList.add("open");
+      overlay.classList.add("active");
+    });
+
+    overlay.addEventListener("click", function() {
+      sideMenu.classList.remove("open");
+      overlay.classList.remove("active");
+    });
+
+    menuItems.forEach(function(item) {
+      item.addEventListener("click", function() {
+        const target = item.getAttribute("data-target");
+        mostrarVista(target);
+        
+        // Cerrar el menu tras seleccionar
+        sideMenu.classList.remove("open");
+        overlay.classList.remove("active");
+
+        // Actualizar la clase activa en el menu
+        menuItems.forEach(function(m) { m.classList.remove("active"); });
+        item.classList.add("active");
+      });
+    });
+  }
+
+  // Logica de la ventana de la Guia EQ
+  const btnHelp = document.getElementById("btnHelpEq");
+  const btnClose = document.getElementById("btnCloseGuide");
+  const modal = document.getElementById("guideModal");
+
+  if (btnHelp && btnClose && modal) {
+    btnHelp.addEventListener("click", function() {
+      modal.style.display = "flex";
+      renderEQGuide(); // Aseguramos que la guia se dibuje al abrirla
+    });
+    btnClose.addEventListener("click", function() {
+      modal.style.display = "none";
+    });
+    // Cerrar si se toca el fondo oscuro
+    modal.addEventListener("click", function(e) {
+      if (e.target === modal) modal.style.display = "none";
+    });
+  }
+});
