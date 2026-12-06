@@ -847,7 +847,21 @@
   <button class="menu-item" data-target="AntiFb">Anti-Feedback</button>
   <button class="menu-item" data-target="RingOut">Ring Out</button>
   <button class="menu-item" data-target="EqConsola">EQ Consola</button>
+  <button class="menu-item" data-target="Usb">Audio USB</button>
 </nav>
+
+
+  <section id="vistaUsb" class="vista">
+    <h2>Configuración de Audio USB</h2>
+    <p>Conecta tu consola Behringer a este teléfono usando un cable USB-OTG y pulsa el botón para buscar dispositivos.</p>
+    
+    <button id="btnScanUsb" class="primary-btn" style="margin-top: 15px;">🔍 Buscar Dispositivos de Audio</button>
+    
+    <div id="usbListContainer" style="display: none; margin-top: 20px;">
+      <h3 style="color: #6cf; margin-bottom: 10px;">Dispositivos encontrados:</h3>
+      <ul id="usbDeviceList" style="list-style: none; padding: 0;"></ul>
+    </div>
+  </section>
 
 </body>
 </html>

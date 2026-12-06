@@ -936,3 +936,58 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 
+
+/* ===== ETAPA 10: Escaner de Audio USB ===== */
+document.addEventListener("DOMContentLoaded", function() {
+  const btnScan = document.getElementById("btnScanUsb");
+  const listContainer = document.getElementById("usbListContainer");
+  const list = document.getElementById("usbDeviceList");
+
+  if (btnScan) {
+    btnScan.addEventListener("click", function() {
+      // Primero pedimos permiso de micrófono. Si no lo tenemos, Android no nos deja ver la lista de dispositivos.
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(function(stream) {
+          // Apagamos el micro temporalmente para no dejar la luz encendida
+          stream.getTracks().forEach(function(t) { t.stop(); });
+          
+          // Ahora pedimos la lista de dispositivos
+          return navigator.mediaDevices.enumerateDevices();
+        })
+        .then(function(devices) {
+          const audioInputs = devices.filter(function(device) {
+            return device.kind === "audioinput";
+          });
+
+          list.innerHTML = "";
+          listContainer.style.display = "block";
+
+          if (audioInputs.length === 0) {
+            list.innerHTML = "<li style='color:#f87171;'>No se encontraron entradas de audio.</li>";
+            return;
+          }
+
+          audioInputs.forEach(function(device, index) {
+            const li = document.createElement("li");
+            li.style.padding = "12px";
+            li.style.borderBottom = "1px solid #2c3038";
+            li.style.color = "#e6e6e6";
+            // Si el label está vacío, significa que Android no nos da el nombre por privacidad
+            const label = device.label || "Micrófono / Dispositivo " + (index + 1);
+            li.textContent = label;
+            
+            // Si el nombre contiene "USB", lo resaltamos
+            if (label.toLowerCase().indexOf("usb") !== -1) {
+              li.style.color = "#4ade80";
+              li.style.fontWeight = "bold";
+              li.textContent += " (¡Detectado por USB!)";
+            }
+            list.appendChild(li);
+          });
+        })
+        .catch(function(err) {
+          alert("Error al escanear: Asegúrate de dar permiso al micrófono. " + err.message);
+        });
+    });
+  }
+});
