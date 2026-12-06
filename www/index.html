@@ -137,6 +137,34 @@
       justify-content: space-between;
       align-items: baseline;
     }
+
+/* ===== ETAPA 3: estilos Guia EQ ===== */
+#eqGuideList { display: grid; gap: 12px; margin-top: 12px; }
+.eq-card {
+  background: #1c1f24;
+  border: 1px solid #2c3038;
+  border-radius: 10px;
+  padding: 12px;
+  color: #e6e6e6;
+}
+.eq-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.eq-freq { color: #6cf; font-size: 0.85em; font-weight: 600; }
+.eq-advice { margin: 8px 0; font-size: 0.9em; color: #bbb; line-height: 1.35; }
+.eq-card button.small {
+  background: #2a6fdb;
+  color: #fff;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+/* ===== Fin ETAPA 3 estilos ===== */
   </style>
 </head>
 <body>
@@ -145,6 +173,7 @@
   <div class="tabs">
     <button class="tab-btn activa" id="tabRta" type="button">Analizador (RTA)</button>
     <button class="tab-btn" id="tabGen" type="button">Generador de Tonos</button>
+    <button class="tab-btn" id="tabGuia" type="button">Guia EQ</button>
   </div>
 
   <!-- VISTA 1: ANALIZADOR RTA -->
@@ -221,5 +250,10 @@
   </div>
 
   <script src="app.js"></script>
+  <section id="vistaGuia" class="vista">
+    <h2>Guia rapida de ecualizacion</h2>
+    <p>Ajusta el sonido segun el sintoma que escuches.</p>
+    <div id="eqGuideList"></div>
+  </section>
 </body>
 </html>

@@ -19,20 +19,17 @@ const nivelBarra = document.getElementById("nivelBarra");
 const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
-tabRta.addEventListener("click", () => {
-  tabRta.classList.add("activa");
-  tabGen.classList.remove("activa");
-  vistaRta.classList.add("activa");
-  vistaGen.classList.remove("activa");
-});
-
-tabGen.addEventListener("click", () => {
-  tabGen.classList.add("activa");
-  tabRta.classList.remove("activa");
-  vistaGen.classList.add("activa");
-  vistaRta.classList.remove("activa");
-});
-
+function mostrarVista(nombre) {
+  ["Rta","Gen","Guia"].forEach(function(n){
+    var t = document.getElementById("tab"+n);
+    var v = document.getElementById("vista"+n);
+    if (t) t.classList.toggle("activa", n===nombre);
+    if (v) v.classList.toggle("activa", n===nombre);
+  });
+}
+tabRta.addEventListener("click", function(){ mostrarVista("Rta"); });
+tabGen.addEventListener("click", function(){ mostrarVista("Gen"); });
+document.getElementById("tabGuia").addEventListener("click", function(){ mostrarVista("Guia"); });
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -341,3 +338,99 @@ btnGenToggle.addEventListener("click", () => {
   if (genActivo) detenerGenerador();
   else iniciarGenerador();
 });
+
+/* ===== ETAPA 3: funciones de audio para Guia EQ y Entrenamiento ===== */
+
+function ensureAudioCtx() {
+  if (!audioCtx || audioCtx.state === "closed") {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playSweep(f1, f2, durSec, volume) {
+  durSec = durSec || 1.5;
+  volume = volume || 0.25;
+  const ac = ensureAudioCtx();
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(f1, now);
+  if (f2 > f1) {
+    osc.frequency.exponentialRampToValueAtTime(f2, now + durSec);
+  } else {
+    osc.frequency.setValueAtTime(f2, now + durSec);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + durSec + 0.05);
+}
+
+/* ===== Fin ETAPA 3 ===== */
+
+/* ===== ETAPA 3: datos de la guia EQ ===== */
+const EQ_GUIDE = [
+  { symptom: "Metalico / aspero", freq: "2-4 kHz", range: [2000, 4000],
+    advice: "Atenua 2-4 kHz en voces o guitarras. En acusticas revisa cerca de 3 kHz." },
+  { symptom: "Acartonado / hueco", freq: "300-500 Hz", range: [300, 500],
+    advice: "Corta ligeramente 300-500 Hz en bombo y voces. Revisa exceso de medios." },
+  { symptom: "Nasal", freq: "800 Hz-1.2 kHz", range: [800, 1200],
+    advice: "Atenua 800 Hz-1.2 kHz en voces. En guitarras y teclados revisa resonancias." },
+  { symptom: "Sibilante (eses fuertes)", freq: "5-8 kHz", range: [5000, 8000],
+    advice: "Usa de-esser o corta 5-8 kHz en voces. Revisa charles y platillos." },
+  { symptom: "Retumbe en graves", freq: "80-200 Hz", range: [80, 200],
+    advice: "Corta 80-200 Hz en bombo/bajo si hay barro. Aplica paso-alto." },
+  { symptom: "Chillido / dureza en agudos", freq: "6-10 kHz", range: [6000, 10000],
+    advice: "Reduce 6-10 kHz en voces y platillos. Cuida la fatiga auditiva." },
+  { symptom: "Falta de aire / brillo", freq: "10-16 kHz", range: [10000, 16000],
+    advice: "Realza suavemente 10-16 kHz en voces apagadas. Cuidado con el hiss." },
+  { symptom: "Zumbido / barro", freq: "150-300 Hz", range: [150, 300],
+    advice: "Atenua 150-300 Hz en guitarras, teclados y voces masculinas." }
+];
+
+function renderEQGuide() {
+  const list = document.getElementById("eqGuideList");
+  if (!list || list.dataset.ready) return;
+  list.dataset.ready = "1";
+  list.innerHTML = "";
+  EQ_GUIDE.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "eq-card";
+    const head = document.createElement("div");
+    head.className = "eq-head";
+    const t = document.createElement("strong");
+    t.textContent = item.symptom;
+    const f = document.createElement("span");
+    f.className = "eq-freq";
+    f.textContent = item.freq;
+    head.appendChild(t);
+    head.appendChild(f);
+    const p = document.createElement("p");
+    p.className = "eq-advice";
+    p.textContent = item.advice;
+    const btn = document.createElement("button");
+    btn.className = "small";
+    btn.textContent = "Escuchar " + item.freq;
+    btn.addEventListener("click", () => {
+      playSweep(item.range[0], item.range[1], 1.5);
+    });
+    card.appendChild(head);
+    card.appendChild(p);
+    card.appendChild(btn);
+    list.appendChild(card);
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderEQGuide);
+} else {
+  renderEQGuide();
+}
