@@ -1387,7 +1387,6 @@ function makeDraggable(knobId) {
   window.addEventListener('touchmove', drag, {passive: false});
   window.addEventListener('touchend', stopDrag);
 }
-}
 
 document.addEventListener("DOMContentLoaded", function() {
   makeDraggable("knob-low", "gain");
