@@ -1046,3 +1046,116 @@ function stopNativeUsbAudio() {
     window.AndroidAudio.stopUsbAudioCapture();
   }
 }
+
+
+/* ===== ETAPA 10 (Rediseño): RTA USB y Switch ===== */
+let usbRtaActive = false;
+let usbRtaAnimId = null;
+let usbMicStream = null;
+let usbAnalyser = null;
+let usbRtaCtx = null;
+
+document.addEventListener("DOMContentLoaded", function() {
+  const btnStart = document.getElementById("btnStartUsbRta");
+  const toggle = document.getElementById("toggleInputSource");
+  const container = document.getElementById("usbRtaContainer");
+  const statusText = document.getElementById("usbRtaStatus");
+
+  if (!btnStart) return;
+
+  async function startUsbRta() {
+    if (usbRtaActive) {
+      // Detener
+      usbRtaActive = false;
+      if (usbRtaAnimId) cancelAnimationFrame(usbRtaAnimId);
+      if (usbMicStream) {
+        usbMicStream.getTracks().forEach(t => t.stop());
+        usbMicStream = null;
+      }
+      container.style.display = "none";
+      btnStart.textContent = "▶ Iniciar Analizador";
+      btnStart.style.background = "#2a6fdb";
+      return;
+    }
+
+    try {
+      // Configurar constraints según el interruptor
+      const isUsb = toggle.checked;
+      const constraints = {
+        audio: {
+          echoCancellation: false,
+          autoGainControl: false,
+          noiseSuppression: false,
+          // Si es USB, intentamos forzar que no use el micro interno (si el sistema lo permite)
+          deviceId: isUsb ? { exact: 'communications' } : { exact: 'default' }
+        }
+      };
+
+      // Si falla la selección exacta (común en WebView), caemos al genérico
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (e) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+
+      usbMicStream = stream;
+      
+      if (!usbRtaCtx) {
+        usbRtaCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (usbRtaCtx.state === "suspended") await usbRtaCtx.resume();
+
+      const source = usbRtaCtx.createMediaStreamSource(stream);
+      usbAnalyser = usbRtaCtx.createAnalyser();
+      usbAnalyser.fftSize = 2048;
+      source.connect(usbAnalyser);
+
+      usbRtaActive = true;
+      container.style.display = "block";
+      btnStart.textContent = "⏹ Detener";
+      btnStart.style.background = "#f87171";
+      statusText.textContent = isUsb ? "Escuchando Consola USB..." : "Escuchando Micrófono...";
+
+      drawUsbRta();
+
+    } catch (err) {
+      alert("Error al acceder al audio: " + err.message);
+    }
+  }
+
+  function drawUsbRta() {
+    if (!usbRtaActive || !usbAnalyser) return;
+    const canvas = document.getElementById("canvasUsbRta");
+    const ctx = canvas.getContext("2d");
+    
+    const bufferLength = usbAnalyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    usbAnalyser.getByteFrequencyData(dataArray);
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const barWidth = (canvas.width / bufferLength) * 2.5;
+    let x = 0;
+
+    for (let i = 0; i < bufferLength; i++) {
+      const barHeight = (dataArray[i] / 255) * canvas.height;
+      ctx.fillStyle = `rgb(42, 111, 219)`; // Azul
+      ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+      x += barWidth + 1;
+    }
+
+    usbRtaAnimId = requestAnimationFrame(drawUsbRta);
+  }
+
+  btnStart.addEventListener("click", startUsbRta);
+
+  // Si cambian el switch mientras está encendido, reiniciamos el analizador
+  toggle.addEventListener("change", function() {
+    if (usbRtaActive) {
+      startUsbRta(); // Detiene
+      setTimeout(startUsbRta, 300); // Vuelve a iniciar con la nueva fuente
+    }
+  });
+});

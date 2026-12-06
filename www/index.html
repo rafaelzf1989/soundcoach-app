@@ -627,6 +627,21 @@
     .toggle-view-btn:active { background: #2a6fdb; }
     
 
+
+    .toggle-container {
+      display: flex; justify-content: center; align-items: center; gap: 15px;
+      margin: 20px 0; background: #1c1f24; padding: 15px; border-radius: 8px; border: 1px solid #2c3038;
+    }
+    .toggle-label { font-weight: bold; color: #e6e6e6; font-size: 0.95em; }
+    .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #2c3038; transition: .4s; }
+    .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; }
+    input:checked + .slider { background-color: #2a6fdb; }
+    input:checked + .slider:before { transform: translateX(26px); }
+    .slider.round { border-radius: 34px; }
+    .slider.round:before { border-radius: 50%; }
+
 </style>
 </head>
 <body>
@@ -852,14 +867,23 @@
 
 
   <section id="vistaUsb" class="vista">
-    <h2>Configuración de Audio USB</h2>
-    <p>Conecta tu consola Behringer a este teléfono usando un cable USB-OTG y pulsa el botón para buscar dispositivos.</p>
+    <h2>Entrada de Audio</h2>
+    <p>Selecciona qué fuente quieres analizar. Si conectas la consola por USB, el sistema la reconocerá automáticamente.</p>
     
-    <button id="btnScanUsb" class="primary-btn" style="margin-top: 15px;">🔍 Buscar Dispositivos de Audio</button>
+    <div class="toggle-container">
+      <span class="toggle-label">Micrófono</span>
+      <label class="switch">
+        <input type="checkbox" id="toggleInputSource">
+        <span class="slider round"></span>
+      </label>
+      <span class="toggle-label">Consola USB</span>
+    </div>
+
+    <button id="btnStartUsbRta" class="primary-btn" style="margin-top: 15px;">▶ Iniciar Analizador</button>
     
-    <div id="usbListContainer" style="display: none; margin-top: 20px;">
-      <h3 style="color: #6cf; margin-bottom: 10px;">Dispositivos encontrados:</h3>
-      <ul id="usbDeviceList" style="list-style: none; padding: 0;"></ul>
+    <div id="usbRtaContainer" style="display: none; margin-top: 20px;">
+      <canvas id="canvasUsbRta" width="400" height="200" style="width: 100%; height: 200px; background: #000; border: 2px solid #2c3038; border-radius: 8px;"></canvas>
+      <p id="usbRtaStatus" style="text-align: center; color: #bbb; margin-top: 10px;">Escuchando...</p>
     </div>
   </section>
 
