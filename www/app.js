@@ -597,7 +597,8 @@ function detectFbLoop() {
   
   // Si el pico es muy alto (cerca del acople), actualizamos la pantalla
   // Un valor típico de acople suele estar por encima de -30 dB
-  if (maxVal > -30 && maxIndex !== -1) {
+  const umbral = parseFloat(document.getElementById("fbSensitivity").value);
+  if (maxVal > umbral && maxIndex !== -1) {
     const freq = maxIndex * (fbAnalyser.context.sampleRate / 2) / bufferLength;
     const banda = getBehringerBand(freq);
     
@@ -620,6 +621,15 @@ function detectFbLoop() {
 // Conectar el botón de Iniciar/Detener (esperando a que el DOM esté listo)
 function initAntiFb() {
   const btn = document.getElementById("btnStartFb");
+  const slider = document.getElementById("fbSensitivity");
+  const valueLabel = document.getElementById("fbSensValue");
+  
+  if (slider && valueLabel) {
+    slider.addEventListener("input", function() {
+      valueLabel.textContent = this.value;
+    });
+  }
+  
   if (btn) {
     btn.addEventListener("click", function() {
       if (fbActive) {
