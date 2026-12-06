@@ -1176,3 +1176,65 @@ document.addEventListener("DOMContentLoaded", function() {
     }
   });
 });
+
+
+/* ===== ETAPA 11: Presets de Ring Out ===== */
+document.addEventListener("DOMContentLoaded", function() {
+  const btnSave = document.getElementById("btnSavePreset");
+  const btnLoad = document.getElementById("btnLoadPreset");
+
+  if (btnSave) {
+    btnSave.addEventListener("click", function() {
+      const listItems = document.querySelectorAll("#roList li:not(.empty)");
+      if (listItems.length === 0) {
+        alert("No hay cortes registrados para guardar.");
+        return;
+      }
+      
+      const name = prompt("Ponle un nombre a este preset (ej. 'Bar Central'):");
+      if (!name) return;
+
+      const cuts = [];
+      listItems.forEach(function(li) {
+        // Extraer los valores de texto de la lista
+        cuts.push(li.innerText);
+      });
+
+      let presets = JSON.parse(localStorage.getItem("soundcoach_presets") || "{}");
+      presets[name] = cuts;
+      localStorage.setItem("soundcoach_presets", JSON.stringify(presets));
+      alert("Preset '" + name + "' guardado con éxito.");
+    });
+  }
+
+  if (btnLoad) {
+    btnLoad.addEventListener("click", function() {
+      let presets = JSON.parse(localStorage.getItem("soundcoach_presets") || "{}");
+      const names = Object.keys(presets);
+      
+      if (names.length === 0) {
+        alert("No hay presets guardados todavía.");
+        return;
+      }
+
+      const chosen = prompt("Escribe el nombre del preset a cargar:\n\n" + names.join("\n"));
+      if (!chosen || !presets[chosen]) {
+        if (chosen) alert("Preset no encontrado.");
+        return;
+      }
+
+      // Limpiar lista actual
+      const list = document.getElementById("roList");
+      list.innerHTML = "";
+
+      // Cargar cortes guardados
+      presets[chosen].forEach(function(text) {
+        const li = document.createElement("li");
+        li.innerHTML = text; // El texto guardado ya tiene el formato HTML (Hz/Banda)
+        list.appendChild(li);
+      });
+      
+      alert("Preset '" + chosen + "' cargado.");
+    });
+  }
+});
