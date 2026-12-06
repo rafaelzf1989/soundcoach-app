@@ -172,6 +172,15 @@ function dibujar() {
 }
 
 btnToggle.addEventListener("click", () => {
+  // Encender o apagar el detector de acople junto con el micrófono
+  if (typeof fbActive !== 'undefined') {
+    if (!fbActive && !document.getElementById("btnToggle").textContent.includes("Detener")) {
+      startFbDetection();
+    } else if (fbActive) {
+      stopFbDetection();
+    }
+  }
+
   if (activo) detenerAudio();
   else iniciarAudio();
 });

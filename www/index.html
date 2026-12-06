@@ -658,7 +658,7 @@
   </div>
 
   <!-- VISTA 1: ANALIZADOR RTA -->
-  <div class="vista" id="vistaRta">
+  <div class="vista activa" id="vistaRta">
     <button id="btnToggle" class="btn-principal" type="button">Iniciar micrófono</button>
 
     <div class="card">
@@ -681,7 +681,16 @@
     </div>
 
     <div class="alerta" id="alertaFeedback">Micrófono detenido</div>
-  </div>
+  
+<hr style="border: 0; border-top: 1px solid #333; margin: 20px 0;">
+
+    <p>Escucha el entorno y te indica qué banda bajar en el EQ gráfico de tu Behringer.</p>
+    <button id="btnStartFb" type="button" class="primary-btn">▶ Iniciar Detección</button>
+    <div class="sensitivity-control">
+      <label for="fbSensitivity">Sensibilidad (Umbral): <span id="fbSensValue">-30</span> dB</label>
+      <input type="range" id="fbSensitivity" min="-60" max="-10" value="-30" step="1">
+    </div>
+</div>
 
   <!-- VISTA 2: GENERADOR DE TONOS -->
   <div class="vista" id="vistaGen">
@@ -842,13 +851,7 @@
   
   
 
-    <h2>Detector de Acople</h2>
-    <p>Escucha el entorno y te indica qué banda bajar en el EQ gráfico de tu Behringer.</p>
-    <button id="btnStartFb" type="button" class="primary-btn">▶ Iniciar Detección</button>
-    <div class="sensitivity-control">
-      <label for="fbSensitivity">Sensibilidad (Umbral): <span id="fbSensValue">-30</span> dB</label>
-      <input type="range" id="fbSensitivity" min="-60" max="-10" value="-30" step="1">
-    </div>
+    
     <div id="fbDisplay" style="display: none;">
       <div id="fbAlert" class="fb-alert">Buscando acople...</div>
       <div id="fbResult">
