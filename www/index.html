@@ -8,18 +8,12 @@
     :root { --bg: #0f172a; --card: #1e293b; --primary: #2a6fdb; --text: #e2e8f0; --text-muted: #94a3b8; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 15px; padding-bottom: 80px; overflow-x: hidden; }
-    
-    /* Header */
     .header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px; }
     .header h1 { font-size: 1.5em; color: #6cf; }
     .header span { font-size: 0.75em; color: #6cf; font-weight: bold; letter-spacing: 1px; }
-
-    /* Views */
     .vista { display: none; flex-direction: column; gap: 15px; }
     .vista.activa { display: flex; }
     h2 { font-size: 1.3em; color: #fff; }
-
-    /* Cards & Buttons */
     .card { background: var(--card); border: 1px solid #334155; border-radius: 10px; padding: 15px; }
     .label { font-size: 0.85em; color: var(--text-muted); margin-bottom: 8px; display: block; }
     .valor { font-size: 1.5em; font-weight: bold; color: #fff; }
@@ -30,8 +24,7 @@
     .opcion-btn { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 12px 8px; border-radius: 8px; font-size: 0.9em; cursor: pointer; }
     .opcion-btn.seleccionado { background: var(--primary); border-color: var(--primary); color: #fff; }
     input[type=range] { width: 100%; margin-top: 15px; }
-
-    /* Menu Lateral y FAB */
+    
     .fab { position: fixed; bottom: 20px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 24px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 1000; cursor: pointer; display: flex; justify-content: center; align-items: center; }
     .menu-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 999; display: none; }
     .menu-overlay.active { display: block; }
@@ -41,45 +34,43 @@
     .menu-item { padding: 15px 20px; background: transparent; border: none; border-left: 4px solid transparent; text-align: left; color: var(--text-muted); font-size: 1em; cursor: pointer; }
     .menu-item.active { background: rgba(42, 111, 219, 0.1); color: #fff; border-left-color: var(--primary); }
 
-    /* RTA Canvas */
     canvas#rtaCanvas { width: 100%; height: 200px; background: #000; border-radius: 8px; }
-
-    /* EQ Consola (Perillas) */
+    
     .eqc-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
     .eqc-buttons button { background: var(--card); border: 1px solid #334155; color: var(--text); padding: 10px; border-radius: 8px; cursor: pointer; }
     .eqc-buttons button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .behringer-eq { background: #1e1e1e; padding: 20px 10px; border-radius: 8px; border: 1px solid #333; display: flex; flex-direction: row; justify-content: space-between; overflow-x: auto; margin: 15px 0; }
-    .knob-group { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 75px; }
-    .knob-wrapper { position: relative; width: 70px; height: 70px; }
     
-    /* SVG Arc */
+    .behringer-panel { background: #222; padding: 20px 15px; border-radius: 12px; display: flex; flex-direction: column; gap: 20px; border: 2px solid #111; box-shadow: inset 0 0 20px #000; margin: 15px 0; }
+    .knob-row { display: flex; align-items: center; gap: 25px; }
+    .knob-container { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+    .knob-ticks { position: absolute; top: 5px; left: 5px; width: 70px; height: 70px; border-radius: 50%; background: repeating-conic-gradient(from -135deg, #555 0deg 3deg, #222 3deg 6deg, transparent 6deg 9deg); box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+    .knob-cap { position: absolute; top: 12px; left: 12px; width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 3px 5px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.6), 0 4px 6px rgba(0,0,0,0.7); transition: transform 0.05s; cursor: grab; z-index: 2; }
+    .knob-cap:active { cursor: grabbing; }
+    .knob-blue { background: radial-gradient(circle at 50% 30%, #3b82f6, #1e3a8a); }
+    .knob-cyan { background: radial-gradient(circle at 50% 30%, #38bdf8, #1d4ed8); }
+    .knob-indicator { position: absolute; top: 6px; left: 50%; width: 3px; height: 18px; background: #fff; border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 2px rgba(0,0,0,0.5); }
     .luminous-arc { position: absolute; top: -12px; left: -12px; width: 94px; height: 94px; pointer-events: none; z-index: 4; }
     .arc-path { fill: none; stroke: #4ade80; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 6px #4ade80); display: none; }
+    .knob-labels { display: flex; flex-direction: column; gap: 5px; flex-grow: 1; }
+    .lbl-title { font-size: 0.9em; color: #ccc; line-height: 1.2; font-weight: bold; }
+    .lbl-title span { font-size: 0.8em; color: #888; font-weight: normal; }
+    .lbl-value { font-size: 1.1em; font-weight: bold; color: #4ade80; background: rgba(74, 222, 128, 0.15); padding: 5px 12px; border-radius: 6px; width: fit-content; border: 1px solid rgba(74, 222, 128, 0.3); }
+    .lbl-range { display: flex; justify-content: space-between; width: 100px; font-size: 0.75em; color: #666; margin-top: 5px; }
     
-    /* Knobs 3D */
-    .knob-ticks { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #666 0deg 2deg, #222 2deg 6deg); box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
-    .knob-cap { position: absolute; top: 6px; left: 6px; width: 58px; height: 58px; border-radius: 50%; box-shadow: inset 0 3px 5px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.6), 0 4px 6px rgba(0,0,0,0.7); transition: transform 0.1s; cursor: grab; z-index: 2; }
-    .knob-cap:active { cursor: grabbing; }
-    .knob-blue { background: radial-gradient(circle at 50% 30%, #4a90e2, #1e3a8a 80%); }
-    .knob-cyan { background: radial-gradient(circle at 50% 30%, #60a5fa, #1e40af 80%); }
-    .knob-indicator { position: absolute; top: 6px; left: 50%; width: 3px; height: 18px; background: #fff; border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 2px rgba(0,0,0,0.5); }
-    .knob-labels { display: flex; flex-direction: column; align-items: center; color: #aaa; font-family: sans-serif; }
-    .lbl-0 { font-size: 0.7em; margin-bottom: 2px; }
-    .lbl-text { font-size: 0.85em; line-height: 1.1; color: #ccc; margin-bottom: 2px; text-align: center; }
-    .lbl-text strong { color: #fff; font-size: 1.1em; }
-    .lbl-scale { display: flex; justify-content: space-between; width: 60px; font-size: 0.7em; }
+    .presets-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+    .preset-item { background: #1e293b; padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155; }
+    .preset-actions { display: flex; gap: 8px; }
+    .btn-icon { background: transparent; border: none; font-size: 1.2em; cursor: pointer; padding: 5px; border-radius: 4px; }
+    .btn-icon:active { background: rgba(255,255,255,0.1); }
     
-    /* Help Button & Modal */
     .help-btn { background: var(--primary); color: white; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-weight: bold; cursor: pointer; }
     .guide-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 1002; display: none; justify-content: center; align-items: center; padding: 20px; }
     .guide-modal-content { background: var(--card); border-radius: 12px; width: 100%; max-width: 500px; max-height: 80vh; overflow-y: auto; padding: 20px; position: relative; }
     .close-btn { position: absolute; top: 10px; right: 15px; background: transparent; border: none; color: #f87171; font-size: 24px; cursor: pointer; }
-
-    /* Feedback alert */
+    
     .fb-alert { font-size: 1.1em; font-weight: bold; color: #fbbf24; margin-bottom: 10px; padding: 10px; border-radius: 6px; background: rgba(251, 191, 36, 0.1); text-align: center; }
     .fb-alert.peligro { color: #f87171; background: rgba(248, 113, 113, 0.2); animation: parpadeo 0.8s infinite; }
     @keyframes parpadeo { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
-
     .eq-card { background: var(--card); border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
     .eq-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .eq-freq { color: #6cf; font-size: 0.85em; font-weight: 600; }
@@ -87,19 +78,14 @@
   </style>
 </head>
 <body>
-
   <div class="header">
     <h1>SoundCoach</h1>
     <span>AUDIO EN VIVO</span>
   </div>
 
-  <!-- VISTA 1: ANALIZADOR Y FEEDBACK -->
   <div class="vista activa" id="vistaRta">
     <h2>Analizador y Feedback</h2>
-    <div class="card">
-      <span class="label">Espectro en tiempo real (RTA)</span>
-      <canvas id="rtaCanvas" width="600" height="210"></canvas>
-    </div>
+    <div class="card"><span class="label">Espectro en tiempo real (RTA)</span><canvas id="rtaCanvas" width="600" height="210"></canvas></div>
     <div class="grid-2">
       <div class="card"><span class="label">Frecuencia dominante</span><div class="valor" id="freqValor">-- Hz</div></div>
       <div class="card"><span class="label">Nivel de entrada</span><div class="valor" id="dbValor">-- dB</div></div>
@@ -111,18 +97,16 @@
     <hr style="border: 0; border-top: 1px solid #334155; margin: 10px 0;">
     <div class="card">
       <h3>Detector de Acople</h3>
-      <p style="font-size:0.9em; color:#aaa; margin-bottom:10px;">Te indica qué banda bajar en el EQ gráfico.</p>
       <div class="fb-alert" id="fbAlert">Buscando acople...</div>
       <div style="text-align:center; margin-bottom:10px;">
         <p>Frecuencia: <strong id="fbFreq" style="color:#6cf;">--- Hz</strong></p>
         <p>Banda Behringer: <strong id="fbBand" style="color:#fbbf24;">---</strong></p>
       </div>
-      <label>Sensibilidad (Umbral): <span id="fbSensValue">-30</span> dB</label>
+      <label>Sensibilidad: <span id="fbSensValue">-30</span> dB</label>
       <input type="range" id="fbSensitivity" min="-60" max="-10" value="-30">
     </div>
   </div>
 
-  <!-- VISTA 2: GENERADOR -->
   <div class="vista" id="vistaGen">
     <h2>Generador de Tonos</h2>
     <button id="btnGenToggle" class="btn-primary">Encender Generador</button>
@@ -162,10 +146,8 @@
     </div>
   </div>
 
-  <!-- VISTA 3: RING OUT -->
   <div class="vista" id="vistaRingOut">
     <h2>Asistente de Ring Out</h2>
-    <p style="font-size:0.9em; color:#aaa;">Sube la ganancia hasta que acople. La app te dirá qué banda bajar.</p>
     <button id="btnStartRingOut" class="btn-primary">▶ Iniciar Ring Out</button>
     <div id="ringOutDisplay" style="display:none;" class="card">
       <div class="fb-alert" id="roAlert">Escuchando acople...</div>
@@ -178,21 +160,14 @@
     <div class="card">
       <h3>Cortes aplicados:</h3>
       <ul id="roList" style="list-style:none; padding:0; margin-top:10px;"></ul>
-      <div style="display:flex; gap:10px; margin-top:15px;">
-        <button id="btnSavePreset" class="btn-primary" style="background:#4ade80;">💾 Guardar</button>
-        <button id="btnLoadPreset" class="btn-primary" style="background:#fbbf24;">📂 Cargar</button>
-      </div>
     </div>
   </div>
 
-  <!-- VISTA 4: EQ CONSOLA -->
   <div class="vista" id="vistaEqConsola">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <h2>EQ Consola</h2>
       <button id="btnHelpEq" class="help-btn">?</button>
     </div>
-    <p style="font-size:0.9em; color:#aaa;">Selecciona instrumento para ajustar las perillas.</p>
-    
     <div class="eqc-buttons">
       <button data-inst="voz-masc">Voz Masculina</button>
       <button data-inst="voz-fem">Voz Femenina</button>
@@ -201,59 +176,46 @@
       <button data-inst="bajo">Bajo</button>
       <button data-inst="teclado">Teclado</button>
     </div>
-    
-    <div style="display:flex; gap:10px; margin-bottom:15px;">
-      <button id="btnSaveEqPreset" class="btn-primary" style="background:#4ade80;">💾 Guardar EQ</button>
-      <button id="btnLoadEqPreset" class="btn-primary" style="background:#fbbf24;">📂 Cargar EQ</button>
-    </div>
-    
-    <button id="btnListenEq" class="btn-primary" style="background: #f59e0b; margin-bottom: 10px;">🎤 Escuchar y Sugerir</button>
+    <button id="btnSaveEqPreset" class="btn-primary" style="background:#4ade80;">💾 Guardar EQ</button>
+    <div id="eqPresetsList" class="presets-container"></div>
+    <button id="btnListenEq" class="btn-primary" style="background: #f59e0b;">🎤 Escuchar y Sugerir</button>
     <p id="eqStatus" style="text-align:center; color:#bbb; display:none; font-size:0.9em;"></p>
-
+    
     <div id="eqcResult" style="display:none;">
       <h3 id="eqcTitle" style="text-align:center; color:#6cf;">Instrumento</h3>
-      <div class="behringer-eq">
-        <!-- HIGH -->
-        <div class="knob-group">
-          <div class="knob-wrapper">
+      <div class="behringer-panel">
+        <div class="knob-row">
+          <div class="knob-container">
             <svg class="luminous-arc" id="arc-high" viewBox="0 0 100 100"><path class="arc-path" id="path-high"></path></svg>
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-blue" id="knob-high"><div class="knob-indicator"></div></div>
+            <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-high"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-0">0</div><div class="lbl-text"><strong>HIGH</strong><br>12k</div><div class="lbl-scale"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">HIGH<br><span>12 kHz</span></div><div class="lbl-value" id="val-high">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
-        <!-- MID -->
-        <div class="knob-group">
-          <div class="knob-wrapper">
+        <div class="knob-row">
+          <div class="knob-container">
             <svg class="luminous-arc" id="arc-mid" viewBox="0 0 100 100"><path class="arc-path" id="path-mid"></path></svg>
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-blue" id="knob-mid"><div class="knob-indicator"></div></div>
+            <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-mid"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-0">0</div><div class="lbl-text"><strong>MID</strong></div><div class="lbl-scale"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">MID</div><div class="lbl-value" id="val-mid">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
-        <!-- FREQ -->
-        <div class="knob-group">
-          <div class="knob-wrapper">
+        <div class="knob-row">
+          <div class="knob-container">
             <svg class="luminous-arc" id="arc-freq" viewBox="0 0 100 100"><path class="arc-path" id="path-freq"></path></svg>
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-cyan" id="knob-freq"><div class="knob-indicator"></div></div>
+            <div class="knob-ticks"></div><div class="knob-cap knob-cyan" id="knob-freq"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-0">800</div><div class="lbl-text"><strong>FREQ</strong></div><div class="lbl-scale"><span>100</span><span>8k</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">FREQ<br><span>Hz</span></div><div class="lbl-value" id="val-freq">800 Hz</div><div class="lbl-range"><span>100</span><span>8k</span></div></div>
         </div>
-        <!-- LOW -->
-        <div class="knob-group">
-          <div class="knob-wrapper">
+        <div class="knob-row">
+          <div class="knob-container">
             <svg class="luminous-arc" id="arc-low" viewBox="0 0 100 100"><path class="arc-path" id="path-low"></path></svg>
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-blue" id="knob-low"><div class="knob-indicator"></div></div>
+            <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-low"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-0">0</div><div class="lbl-text"><strong>LOW</strong><br>80</div><div class="lbl-scale"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">LOW<br><span>80 Hz</span></div><div class="lbl-value" id="val-low">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
       </div>
       <div class="card"><p id="eqcText" style="font-size:0.9em; color:#bbb;"></p></div>
     </div>
 
-    <!-- Guia Modal -->
     <div id="guideModal" class="guide-modal">
       <div class="guide-modal-content">
         <button id="btnCloseGuide" class="close-btn">&times;</button>
@@ -263,7 +225,6 @@
     </div>
   </div>
 
-  <!-- Menu FAB -->
   <button id="fabMenu" class="fab">☰</button>
   <div id="menuOverlay" class="menu-overlay"></div>
   <nav id="sideMenu" class="side-menu">

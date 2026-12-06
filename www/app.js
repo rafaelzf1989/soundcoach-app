@@ -1,28 +1,13 @@
-// ==========================================
-// VARIABLES GLOBALES Y CONSTANTES
-// ==========================================
-let audioCtx = null;
-let analyser = null;
-let micStream = null;
-let animId = null;
-let rtaActive = false;
-let fbActive = false;
-
-let genActivo = false, genOsc = null, genGain = null, genPanner = null;
-let genTipo = "sine", genVol = 0.25, genPan = 0, genFreq = 1000;
-
-let roActive = false, roHolding = false, roAnimId = null;
-let roMicStream = null, roSource = null, roAnalyser = null;
-let roCurrentFreq = 0, roCurrentBand = 0;
+let audioCtx = null, analyser = null, micStream = null, animId = null, rtaActive = false, fbActive = false;
+let genActivo = false, genOsc = null, genGain = null, genPanner = null, genTipo = "sine", genVol = 0.25, genPan = 0, genFreq = 1000;
+let roActive = false, roHolding = false, roAnimId = null, roMicStream = null, roSource = null, roAnalyser = null, roCurrentFreq = 0, roCurrentBand = 0;
+let currentEqData = null;
 
 const BEHRINGER_BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EQ_GUIDE = [
-  { symptom: "Metalico", freq: "2-4 kHz", advice: "Atenua 2-4 kHz." },
-  { symptom: "Acartonado", freq: "300-500 Hz", advice: "Corta 300-500 Hz." },
-  { symptom: "Nasal", freq: "800-1.2 kHz", advice: "Atenua 800-1.2 kHz." },
-  { symptom: "Sibilante", freq: "5-8 kHz", advice: "Corta 5-8 kHz." },
-  { symptom: "Retumbe", freq: "80-200 Hz", advice: "Corta 80-200 Hz." },
-  { symptom: "Chillido", freq: "6-10 kHz", advice: "Reduce 6-10 kHz." }
+  { symptom: "Metalico", freq: "2-4 kHz", advice: "Atenua 2-4 kHz." }, { symptom: "Acartonado", freq: "300-500 Hz", advice: "Corta 300-500 Hz." },
+  { symptom: "Nasal", freq: "800-1.2 kHz", advice: "Atenua 800-1.2 kHz." }, { symptom: "Sibilante", freq: "5-8 kHz", advice: "Corta 5-8 kHz." },
+  { symptom: "Retumbe", freq: "80-200 Hz", advice: "Corta 80-200 Hz." }, { symptom: "Chillido", freq: "6-10 kHz", advice: "Reduce 6-10 kHz." }
 ];
 const EQ_CONSOLA_DATA = {
   "voz-masc": { title: "Voz Masculina", low: -2, freq: 250, mid: -3, high: 2, text: "LOW: Corta barro. FREQ: 250Hz. MID: Corta hueco. HIGH: Claridad." },
@@ -33,74 +18,47 @@ const EQ_CONSOLA_DATA = {
   "teclado": { title: "Teclado", low: -2, freq: 1200, mid: -3, high: 2, text: "LOW: Pads. FREQ: 1.2kHz. MID: No saturar. HIGH: Aire." }
 };
 
-// ==========================================
-// UTILIDADES
-// ==========================================
-function ensureAudioCtx() {
-  if (!audioCtx || audioCtx.state === "closed") audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
-}
-function getBehringerBand(freq) {
-  return BEHRINGER_BANDS.reduce((prev, curr) => Math.abs(curr - freq) < Math.abs(prev - freq) ? curr : prev);
-}
+function ensureAudioCtx() { if (!audioCtx || audioCtx.state === "closed") audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+function getBehringerBand(freq) { return BEHRINGER_BANDS.reduce((prev, curr) => Math.abs(curr - freq) < Math.abs(prev - freq) ? curr : prev); }
 function formatFreq(f) { return f >= 1000 ? (f / 1000).toFixed(1).replace('.0', '') + ' kHz' : f + ' Hz'; }
-function mostrarVista(nombre) {
-  document.querySelectorAll(".vista").forEach(v => v.style.display = "none");
-  const target = document.getElementById("vista" + nombre);
-  if (target) target.style.display = "flex";
-}
+function mostrarVista(nombre) { document.querySelectorAll(".vista").forEach(v => v.style.display = "none"); const target = document.getElementById("vista" + nombre); if (target) target.style.display = "flex"; }
+function calcGainAngle(val) { return ((val + 15) / 30) * 270 - 135; }
+function calcFreqAngle(val) { return ((Math.log(val) - Math.log(100)) / (Math.log(8000) - Math.log(100))) * 270 - 135; }
 
-// ==========================================
-// RTA Y FEEDBACK
-// ==========================================
 function startRtaAndFb() {
   if (rtaActive) return;
   ensureAudioCtx().resume();
-  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } })
-    .then(stream => {
-      micStream = stream;
-      const source = audioCtx.createMediaStreamSource(stream);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 2048;
-      source.connect(analyser);
-      rtaActive = true; fbActive = true;
-      document.getElementById("btnToggle").textContent = "Detener Micrófono";
-      document.getElementById("btnToggle").style.background = "#f87171";
-      document.getElementById("alertaFeedback").textContent = "Escuchando...";
-      drawRta();
-      detectFbLoop();
-    }).catch(err => alert("Error: " + err.message));
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } }).then(stream => {
+    micStream = stream; const source = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 2048; source.connect(analyser);
+    rtaActive = true; fbActive = true;
+    document.getElementById("btnToggle").textContent = "Detener Micrófono"; document.getElementById("btnToggle").style.background = "#f87171";
+    document.getElementById("alertaFeedback").textContent = "Escuchando...";
+    drawRta(); detectFbLoop();
+  }).catch(err => alert("Error: " + err.message));
 }
 function stopRtaAndFb() {
   rtaActive = false; fbActive = false;
   if (animId) cancelAnimationFrame(animId);
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   if (analyser) { analyser.disconnect(); analyser = null; }
-  document.getElementById("btnToggle").textContent = "Iniciar Micrófono";
-  document.getElementById("btnToggle").style.background = "#2a6fdb";
+  document.getElementById("btnToggle").textContent = "Iniciar Micrófono"; document.getElementById("btnToggle").style.background = "#2a6fdb";
   document.getElementById("alertaFeedback").textContent = "Micrófono detenido";
-  document.getElementById("freqValor").textContent = "-- Hz";
-  document.getElementById("dbValor").textContent = "-- dB";
+  document.getElementById("freqValor").textContent = "-- Hz"; document.getElementById("dbValor").textContent = "-- dB";
   document.getElementById("rtaCanvas").getContext("2d").clearRect(0, 0, 600, 210);
 }
 function drawRta() {
   if (!rtaActive || !analyser) return;
-  const canvas = document.getElementById("rtaCanvas");
-  const ctx = canvas.getContext("2d");
-  const bufferLength = analyser.frequencyBinCount;
-  const dataArray = new Uint8Array(bufferLength);
+  const canvas = document.getElementById("rtaCanvas"); const ctx = canvas.getContext("2d");
+  const bufferLength = analyser.frequencyBinCount; const dataArray = new Uint8Array(bufferLength);
   analyser.getByteFrequencyData(dataArray);
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   let maxVal = 0, maxIndex = 0;
   for (let i = 0; i < bufferLength; i++) { if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; } }
-  const barWidth = (canvas.width / bufferLength) * 2.5;
-  let x = 0;
+  const barWidth = (canvas.width / bufferLength) * 2.5; let x = 0;
   for (let i = 0; i < bufferLength; i++) {
     const barHeight = (dataArray[i] / 255) * canvas.height;
-    ctx.fillStyle = i === maxIndex ? "#f87171" : "#2a6fdb";
-    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
-    x += barWidth + 1;
+    ctx.fillStyle = i === maxIndex ? "#f87171" : "#2a6fdb"; ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight); x += barWidth + 1;
   }
   const dominantFreq = maxIndex * (analyser.context.sampleRate / 2) / bufferLength;
   document.getElementById("freqValor").textContent = Math.round(dominantFreq) + " Hz";
@@ -109,187 +67,110 @@ function drawRta() {
 }
 function detectFbLoop() {
   if (!fbActive || !analyser) return;
-  const bufferLength = analyser.frequencyBinCount;
-  const dataArray = new Float32Array(bufferLength);
+  const bufferLength = analyser.frequencyBinCount; const dataArray = new Float32Array(bufferLength);
   analyser.getFloatFrequencyData(dataArray);
   let maxVal = -Infinity, maxIndex = -1;
-  for (let i = 0; i < bufferLength; i++) {
-    const freq = i * (analyser.context.sampleRate / 2) / bufferLength;
-    if (freq < 100) continue;
-    if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; }
-  }
+  for (let i = 0; i < bufferLength; i++) { const freq = i * (analyser.context.sampleRate / 2) / bufferLength; if (freq < 100) continue; if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; } }
   const umbral = parseFloat(document.getElementById("fbSensitivity").value);
   if (maxVal > umbral && maxIndex !== -1) {
-    const freq = maxIndex * (analyser.context.sampleRate / 2) / bufferLength;
-    const banda = getBehringerBand(freq);
-    document.getElementById("alertaFeedback").textContent = "¡ACOPLE!";
-    document.getElementById("alertaFeedback").className = "fb-alert peligro";
-    document.getElementById("fbFreq").textContent = formatFreq(Math.round(freq));
-    document.getElementById("fbBand").textContent = formatFreq(banda);
+    const freq = maxIndex * (analyser.context.sampleRate / 2) / bufferLength; const banda = getBehringerBand(freq);
+    document.getElementById("alertaFeedback").textContent = "¡ACOPLE!"; document.getElementById("alertaFeedback").className = "fb-alert peligro";
+    document.getElementById("fbFreq").textContent = formatFreq(Math.round(freq)); document.getElementById("fbBand").textContent = formatFreq(banda);
   } else {
-    document.getElementById("alertaFeedback").textContent = "Escuchando...";
-    document.getElementById("alertaFeedback").className = "fb-alert";
+    document.getElementById("alertaFeedback").textContent = "Escuchando..."; document.getElementById("alertaFeedback").className = "fb-alert";
   }
   setTimeout(detectFbLoop, 100);
 }
-
-// ==========================================
-// RING OUT
-// ==========================================
 function startRingOut() {
   if (roActive) return;
   ensureAudioCtx().resume();
   navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-    roMicStream = stream;
-    roSource = audioCtx.createMediaStreamSource(stream);
-    roAnalyser = audioCtx.createAnalyser();
-    roAnalyser.fftSize = 2048;
-    roSource.connect(roAnalyser);
+    roMicStream = stream; roSource = audioCtx.createMediaStreamSource(stream);
+    roAnalyser = audioCtx.createAnalyser(); roAnalyser.fftSize = 2048; roSource.connect(roAnalyser);
     roActive = true; roHolding = false;
-    document.getElementById("ringOutDisplay").style.display = "block";
-    document.getElementById("btnStartRingOut").textContent = "⏹ Detener";
-    document.getElementById("btnStartRingOut").style.background = "#f87171";
-    document.getElementById("btnRegisterCut").style.display = "none";
-    document.getElementById("roAlert").textContent = "Escuchando acople...";
+    document.getElementById("ringOutDisplay").style.display = "block"; document.getElementById("btnStartRingOut").textContent = "⏹ Detener"; document.getElementById("btnStartRingOut").style.background = "#f87171";
+    document.getElementById("btnRegisterCut").style.display = "none"; document.getElementById("roAlert").textContent = "Escuchando acople...";
     ringOutLoop();
   }).catch(err => alert(err.message));
 }
 function ringOutLoop() {
   if (!roActive || !roAnalyser) return;
   if (roHolding) { roAnimId = requestAnimationFrame(ringOutLoop); return; }
-  const bufferLength = roAnalyser.frequencyBinCount;
-  const dataArray = new Float32Array(bufferLength);
+  const bufferLength = roAnalyser.frequencyBinCount; const dataArray = new Float32Array(bufferLength);
   roAnalyser.getFloatFrequencyData(dataArray);
   let maxVal = -Infinity, maxIndex = -1;
-  for (let i = 0; i < bufferLength; i++) {
-    const freq = i * (roAnalyser.context.sampleRate / 2) / bufferLength;
-    if (freq < 100) continue;
-    if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; }
-  }
+  for (let i = 0; i < bufferLength; i++) { const freq = i * (roAnalyser.context.sampleRate / 2) / bufferLength; if (freq < 100) continue; if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; } }
   if (maxVal > -30 && maxIndex !== -1) {
     roHolding = true;
-    const freq = maxIndex * (roAnalyser.context.sampleRate / 2) / bufferLength;
-    roCurrentFreq = Math.round(freq);
-    roCurrentBand = getBehringerBand(freq);
-    document.getElementById("roAlert").textContent = "¡Acople detectado!";
-    document.getElementById("roAlert").className = "fb-alert peligro";
-    document.getElementById("roFreq").textContent = formatFreq(roCurrentFreq);
-    document.getElementById("roBand").textContent = formatFreq(roCurrentBand);
+    const freq = maxIndex * (roAnalyser.context.sampleRate / 2) / bufferLength; roCurrentFreq = Math.round(freq); roCurrentBand = getBehringerBand(freq);
+    document.getElementById("roAlert").textContent = "¡Acople detectado!"; document.getElementById("roAlert").className = "fb-alert peligro";
+    document.getElementById("roFreq").textContent = formatFreq(roCurrentFreq); document.getElementById("roBand").textContent = formatFreq(roCurrentBand);
     document.getElementById("btnRegisterCut").style.display = "block";
   }
   roAnimId = requestAnimationFrame(ringOutLoop);
 }
-
-// ==========================================
-// EQ CONSOLA (Perillas y Arcos)
-// ==========================================
-let currentEqData = null;
 
 function updateArc(id, startAngle, endAngle) {
   const path = document.getElementById('path-' + id);
   if (!path) return;
   if (Math.abs(startAngle - endAngle) < 1) { path.style.display = 'none'; return; }
   const cx = 50, cy = 50, r = 45;
-  const startRad = (startAngle - 90) * Math.PI / 180;
-  const endRad = (endAngle - 90) * Math.PI / 180;
+  const startRad = (startAngle - 90) * Math.PI / 180; const endRad = (endAngle - 90) * Math.PI / 180;
   const startX = cx + r * Math.cos(startRad), startY = cy + r * Math.sin(startRad);
   const endX = cx + r * Math.cos(endRad), endY = cy + r * Math.sin(endRad);
-  const largeArc = Math.abs(endAngle - startAngle) <= 180 ? 0 : 1;
-  const sweep = endAngle > startAngle ? 1 : 0;
+  const largeArc = Math.abs(endAngle - startAngle) <= 180 ? 0 : 1; const sweep = endAngle > startAngle ? 1 : 0;
   path.setAttribute('d', `M ${startX} ${startY} A ${r} ${r} 0 ${largeArc} ${sweep} ${endX} ${endY}`);
-  path.style.display = 'block';
-  const length = path.getTotalLength();
-  path.style.strokeDasharray = length;
-  path.style.strokeDashoffset = length;
-  path.getBoundingClientRect();
-  path.style.transition = 'stroke-dashoffset 1s ease-in-out';
-  path.style.strokeDashoffset = '0';
+  path.style.display = 'block'; const length = path.getTotalLength();
+  path.style.strokeDasharray = length; path.style.strokeDashoffset = length;
+  path.getBoundingClientRect(); path.style.transition = 'stroke-dashoffset 1s ease-in-out'; path.style.strokeDashoffset = '0';
 }
-
-function setKnobAngle(id, angle) {
-  const knob = document.getElementById(id);
-  if (knob) knob.style.transform = "rotate(" + angle + "deg)";
-}
+function setKnobAngle(id, angle) { const knob = document.getElementById(id); if (knob) knob.style.transform = "rotate(" + angle + "deg)"; }
 
 function makeDraggable(knobId) {
   const knob = document.getElementById(knobId);
   if (!knob) return;
-  let isDragging = false;
-  let lastTap = 0;
-
+  let isDragging = false; let lastTap = 0;
   function updateValueDisplay(angle) {
-    const id = knobId.split("-")[1];
-    const valEl = document.getElementById("val-" + id);
-    if (!valEl) return;
+    const id = knobId.split("-")[1]; const valEl = document.getElementById("val-" + id); if (!valEl) return;
     if (id === "freq") {
-      const p = (angle + 135) / 270;
-      const freq = Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
+      const p = (angle + 135) / 270; const freq = Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
       valEl.textContent = freq >= 1000 ? (freq/1000).toFixed(1) + " kHz" : freq + " Hz";
     } else {
       const db = Math.round(((angle + 135) / 270) * 30 - 15);
       valEl.textContent = (db > 0 ? "+" : "") + db + " dB";
     }
   }
-
   function startDrag(e) {
-    const currentTime = new Date().getTime();
-    const tapLength = currentTime - lastTap;
+    const currentTime = new Date().getTime(); const tapLength = currentTime - lastTap;
     if (tapLength < 300 && tapLength > 0) {
-      knob.style.transform = "rotate(0deg)";
-      updateValueDisplay(0);
-      const path = document.getElementById('path-' + knobId.split("-")[1]);
-      if (path) path.style.display = "none";
-      e.preventDefault();
-      return;
+      knob.style.transform = "rotate(0deg)"; updateValueDisplay(0);
+      const path = document.getElementById('path-' + knobId.split("-")[1]); if (path) path.style.display = "none";
+      e.preventDefault(); return;
     }
-    lastTap = currentTime;
-    isDragging = true;
-    e.preventDefault();
+    lastTap = currentTime; isDragging = true; e.preventDefault();
   }
-
   function drag(e) {
-    if (!isDragging) return;
-    e.preventDefault();
-    const rect = knob.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2, centerY = rect.top + rect.height / 2;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    if (!isDragging) return; e.preventDefault();
+    const rect = knob.getBoundingClientRect(); const centerX = rect.left + rect.width / 2, centerY = rect.top + rect.height / 2;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     let angle = Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI) + 90;
     if (angle > 180) angle -= 360;
     angle = Math.max(-135, Math.min(135, angle));
-    knob.style.transform = "rotate(" + angle + "deg)";
-    updateValueDisplay(angle);
-    
-    const path = document.getElementById('path-' + knobId.split("-")[1]);
-    if (path) path.style.display = "none";
+    knob.style.transform = "rotate(" + angle + "deg)"; updateValueDisplay(angle);
+    const path = document.getElementById('path-' + knobId.split("-")[1]); if (path) path.style.display = "none";
   }
-
   function stopDrag() { isDragging = false; }
-
   knob.addEventListener('mousedown', startDrag); window.addEventListener('mousemove', drag); window.addEventListener('mouseup', stopDrag);
   knob.addEventListener('touchstart', startDrag, {passive: false}); window.addEventListener('touchmove', drag, {passive: false}); window.addEventListener('touchend', stopDrag);
 }
-
-// ==========================================
-// EVENTOS (DOM)
-// ==========================================
 document.addEventListener("DOMContentLoaded", () => {
   // MENU
-  document.getElementById("fabMenu").addEventListener("click", () => {
-    document.getElementById("sideMenu").classList.add("open");
-    document.getElementById("menuOverlay").classList.add("active");
-  });
-  document.getElementById("menuOverlay").addEventListener("click", () => {
-    document.getElementById("sideMenu").classList.remove("open");
-    document.getElementById("menuOverlay").classList.remove("active");
-  });
+  document.getElementById("fabMenu").addEventListener("click", () => { document.getElementById("sideMenu").classList.add("open"); document.getElementById("menuOverlay").classList.add("active"); });
+  document.getElementById("menuOverlay").addEventListener("click", () => { document.getElementById("sideMenu").classList.remove("open"); document.getElementById("menuOverlay").classList.remove("active"); });
   document.querySelectorAll(".menu-item").forEach(item => {
     item.addEventListener("click", () => {
-      mostrarVista(item.getAttribute("data-target"));
-      document.getElementById("sideMenu").classList.remove("open");
-      document.getElementById("menuOverlay").classList.remove("active");
-      document.querySelectorAll(".menu-item").forEach(i => i.classList.remove("active"));
-      item.classList.add("active");
+      mostrarVista(item.getAttribute("data-target")); document.getElementById("sideMenu").classList.remove("open"); document.getElementById("menuOverlay").classList.remove("active");
+      document.querySelectorAll(".menu-item").forEach(i => i.classList.remove("active")); item.classList.add("active");
     });
   });
 
@@ -308,53 +189,27 @@ document.addEventListener("DOMContentLoaded", () => {
       genOsc = audioCtx.createOscillator(); genGain = audioCtx.createGain(); genPanner = audioCtx.createStereoPanner();
       genOsc.type = genTipo; genOsc.frequency.value = genFreq; genGain.gain.value = genVol; genPanner.pan.value = genPan;
       genOsc.connect(genGain).connect(genPanner).connect(audioCtx.destination);
-      genOsc.start(); genActivo = true;
-      btnGen.textContent = "Apagar Generador"; btnGen.style.background = "#f87171";
+      genOsc.start(); genActivo = true; btnGen.textContent = "Apagar Generador"; btnGen.style.background = "#f87171";
     }
   });
   document.querySelectorAll(".preset-freq").forEach(btn => {
-    btn.addEventListener("click", () => {
-      genFreq = parseFloat(btn.dataset.hz);
-      if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05);
-      document.getElementById("genFreqTexto").textContent = formatFreq(genFreq);
-      document.getElementById("sliderFreq").value = genFreq;
-    });
+    btn.addEventListener("click", () => { genFreq = parseFloat(btn.dataset.hz); if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); document.getElementById("sliderFreq").value = genFreq; });
   });
-  document.getElementById("sliderFreq").addEventListener("input", function() {
-    genFreq = parseFloat(this.value);
-    if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05);
-    document.getElementById("genFreqTexto").textContent = formatFreq(genFreq);
-  });
+  document.getElementById("sliderFreq").addEventListener("input", function() { genFreq = parseFloat(this.value); if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); });
   document.querySelectorAll(".canal-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado")); btn.classList.add("seleccionado");
-      genPan = parseFloat(btn.dataset.pan);
-      if (genPanner) genPanner.pan.setTargetAtTime(genPan, audioCtx.currentTime, 0.05);
-    });
+    btn.addEventListener("click", () => { document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado")); btn.classList.add("seleccionado"); genPan = parseFloat(btn.dataset.pan); if (genPanner) genPanner.pan.setTargetAtTime(genPan, audioCtx.currentTime, 0.05); });
   });
-  document.getElementById("sliderVol").addEventListener("input", function() {
-    genVol = parseFloat(this.value) / 100;
-    if (genGain) genGain.gain.setTargetAtTime(genVol, audioCtx.currentTime, 0.05);
-    document.getElementById("genVolTexto").textContent = this.value + " %";
-  });
+  document.getElementById("sliderVol").addEventListener("input", function() { genVol = parseFloat(this.value) / 100; if (genGain) genGain.gain.setTargetAtTime(genVol, audioCtx.currentTime, 0.05); document.getElementById("genVolTexto").textContent = this.value + " %"; });
 
   // RING OUT
   document.getElementById("btnStartRingOut").addEventListener("click", () => {
-    if (roActive) {
-      roActive = false; roHolding = false; if (roAnimId) cancelAnimationFrame(roAnimId); if (roMicStream) roMicStream.getTracks().forEach(t => t.stop());
-      document.getElementById("ringOutDisplay").style.display = "none";
-      document.getElementById("btnStartRingOut").textContent = "▶ Iniciar Ring Out";
-      document.getElementById("btnStartRingOut").style.background = "#2a6fdb";
-    } else { startRingOut(); }
+    if (roActive) { roActive = false; roHolding = false; if (roAnimId) cancelAnimationFrame(roAnimId); if (roMicStream) roMicStream.getTracks().forEach(t => t.stop()); document.getElementById("ringOutDisplay").style.display = "none"; document.getElementById("btnStartRingOut").textContent = "▶ Iniciar Ring Out"; document.getElementById("btnStartRingOut").style.background = "#2a6fdb"; } else { startRingOut(); }
   });
   document.getElementById("btnRegisterCut").addEventListener("click", () => {
-    const li = document.createElement("li");
-    li.style.padding = "10px"; li.style.borderBottom = "1px solid #334155";
+    const li = document.createElement("li"); li.style.padding = "10px"; li.style.borderBottom = "1px solid #334155";
     li.innerHTML = `<span style="color:#6cf;">${roCurrentFreq} Hz</span> - <span style="color:#fbbf24;">${formatFreq(roCurrentBand)}</span>`;
     document.getElementById("roList").appendChild(li);
-    roHolding = false; document.getElementById("btnRegisterCut").style.display = "none";
-    document.getElementById("roAlert").textContent = "Escuchando acople..."; document.getElementById("roAlert").className = "fb-alert";
-    document.getElementById("roFreq").textContent = "--- Hz"; document.getElementById("roBand").textContent = "---";
+    roHolding = false; document.getElementById("btnRegisterCut").style.display = "none"; document.getElementById("roAlert").textContent = "Escuchando acople..."; document.getElementById("roAlert").className = "fb-alert"; document.getElementById("roFreq").textContent = "--- Hz"; document.getElementById("roBand").textContent = "---";
   });
 
   // EQ CONSOLA
@@ -362,19 +217,10 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".eqc-buttons button").forEach(b => b.classList.remove("active")); btn.classList.add("active");
       currentEqData = EQ_CONSOLA_DATA[btn.dataset.inst];
-      document.getElementById("eqcTitle").textContent = currentEqData.title;
-      document.getElementById("eqcText").textContent = currentEqData.text;
-      const calcGain = (v) => ((v + 15) / 30) * 270 - 135;
-      setKnobAngle("knob-low", calcGain(currentEqData.low)); setKnobAngle("knob-mid", calcGain(currentEqData.mid)); setKnobAngle("knob-high", calcGain(currentEqData.high));
-      
-      // Actualizar textos numéricos
-      document.getElementById("val-low").textContent = currentEqData.low + " dB";
-      document.getElementById("val-mid").textContent = currentEqData.mid + " dB";
-      document.getElementById("val-high").textContent = currentEqData.high + " dB";
-      document.getElementById("val-freq").textContent = currentEqData.freq >= 1000 ? (currentEqData.freq/1000).toFixed(1) + " kHz" : currentEqData.freq + " Hz";
-
-      document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none");
-      document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
+      document.getElementById("eqcTitle").textContent = currentEqData.title; document.getElementById("eqcText").textContent = currentEqData.text;
+      setKnobAngle("knob-low", calcGainAngle(currentEqData.low)); setKnobAngle("knob-mid", calcGainAngle(currentEqData.mid)); setKnobAngle("knob-high", calcGainAngle(currentEqData.high));
+      document.getElementById("val-low").textContent = currentEqData.low + " dB"; document.getElementById("val-mid").textContent = currentEqData.mid + " dB"; document.getElementById("val-high").textContent = currentEqData.high + " dB"; document.getElementById("val-freq").textContent = currentEqData.freq >= 1000 ? (currentEqData.freq/1000).toFixed(1) + " kHz" : currentEqData.freq + " Hz";
+      document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none"); document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
     });
   });
 
@@ -382,58 +228,62 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnListenEq").addEventListener("click", async () => {
     if (!currentEqData) return alert("Selecciona un instrumento.");
     try {
-      document.getElementById("btnListenEq").textContent = "⏳ Escuchando...";
-      document.getElementById("eqStatus").style.display = "block"; document.getElementById("eqStatus").textContent = "Analizando...";
-      document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none");
-
+      document.getElementById("btnListenEq").textContent = "⏳ Escuchando..."; document.getElementById("eqStatus").style.display = "block"; document.getElementById("eqStatus").textContent = "Analizando..."; document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none");
       ensureAudioCtx().resume();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const source = audioCtx.createMediaStreamSource(stream); const an = audioCtx.createAnalyser(); an.fftSize = 2048;
-      source.connect(an);
-      const dataArray = new Uint8Array(an.frequencyBinCount);
-      let sumL = 0, sumM = 0, sumH = 0, count = 0;
-
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const source = audioCtx.createMediaStreamSource(stream); const an = audioCtx.createAnalyser(); an.fftSize = 2048; source.connect(an);
+      const dataArray = new Uint8Array(an.frequencyBinCount); let sumL = 0, sumM = 0, sumH = 0, count = 0;
       const interval = setInterval(() => {
         an.getByteFrequencyData(dataArray);
-        for (let i = 0; i < dataArray.length; i++) {
-          const freq = i * (audioCtx.sampleRate / 2) / dataArray.length;
-          if (freq > 60 && freq < 250) sumL += dataArray[i];
-          else if (freq >= 250 && freq < 4000) sumM += dataArray[i];
-          else if (freq >= 4000 && freq < 12000) sumH += dataArray[i];
-        }
+        for (let i = 0; i < dataArray.length; i++) { const freq = i * (audioCtx.sampleRate / 2) / dataArray.length; if (freq > 60 && freq < 250) sumL += dataArray[i]; else if (freq >= 250 && freq < 4000) sumM += dataArray[i]; else if (freq >= 4000 && freq < 12000) sumH += dataArray[i]; }
         count++;
       }, 100);
-
       setTimeout(() => {
         clearInterval(interval); stream.getTracks().forEach(t => t.stop()); audioCtx.close();
         const avgL = sumL / Math.max(1, count), avgM = sumM / Math.max(1, count), avgH = sumH / Math.max(1, count);
         let fL = currentEqData.low, fM = currentEqData.mid, fH = currentEqData.high;
-
-        // Analisis real: si hay mucha energía, sugerir bajar. Si hay poca, subir.
-        if (avgL > avgM * 1.3 && avgL > 40) fL -= 2;
-        if (avgM > avgL * 1.3 && avgM > 40) fM -= 2;
-        if (avgH < avgM * 0.5 && avgH < 20) fH += 2;
-
+        if (avgL > avgM * 1.3 && avgL > 40) fL -= 2; if (avgM > avgL * 1.3 && avgM > 40) fM -= 2; if (avgH < avgM * 0.5 && avgH < 20) fH += 2;
         fL = Math.max(-15, Math.min(15, fL)); fM = Math.max(-15, Math.min(15, fM)); fH = Math.max(-15, Math.min(15, fH));
-
         const getAngle = (id) => { const tr = document.getElementById(id).style.transform; const m = tr.match(/rotate\(([-\d.]+)deg\)/); return m ? parseFloat(m[1]) : 0; };
-        const calcGain = (v) => ((v + 15) / 30) * 270 - 135;
-        
         const aL = getAngle("knob-low"), aM = getAngle("knob-mid"), aH = getAngle("knob-high");
         const vL = Math.round(((aL + 135) / 270) * 30 - 15), vM = Math.round(((aM + 135) / 270) * 30 - 15), vH = Math.round(((aH + 135) / 270) * 30 - 15);
-
         let sug = [];
-        if (Math.abs(fL - vL) >= 1) { updateArc("low", aL, calcGain(fL)); sug.push(`LOW: estás en ${vL}dB, mueve a <b>${fL}dB</b>`); }
-        if (Math.abs(fM - vM) >= 1) { updateArc("mid", aM, calcGain(fM)); sug.push(`MID: estás en ${vM}dB, mueve a <b>${fM}dB</b>`); }
-        if (Math.abs(fH - vH) >= 1) { updateArc("high", aH, calcGain(fH)); sug.push(`HIGH: estás en ${vH}dB, mueve a <b>${fH}dB</b>`); }
-
+        if (Math.abs(fL - vL) >= 1) { updateArc("low", aL, calcGainAngle(fL)); sug.push(`LOW: estás en ${vL}dB, mueve a <b>${fL}dB</b>`); }
+        if (Math.abs(fM - vM) >= 1) { updateArc("mid", aM, calcGainAngle(fM)); sug.push(`MID: estás en ${vM}dB, mueve a <b>${fM}dB</b>`); }
+        if (Math.abs(fH - vH) >= 1) { updateArc("high", aH, calcGainAngle(fH)); sug.push(`HIGH: estás en ${vH}dB, mueve a <b>${fH}dB</b>`); }
         document.getElementById("eqStatus").innerHTML = sug.length > 0 ? sug.join("<br>") + "<br><span style='color:#4ade80;font-size:0.8em;'>(El arco verde te muestra el camino)</span>" : "¡Posición óptima!";
         document.getElementById("btnListenEq").textContent = "🎤 Escuchar y Sugerir";
       }, 3000);
-    } catch (err) {
-      alert("Error: " + err.message); document.getElementById("btnListenEq").textContent = "🎤 Escuchar y Sugerir"; document.getElementById("eqStatus").style.display = "none";
-    }
+    } catch (err) { alert("Error: " + err.message); document.getElementById("btnListenEq").textContent = "🎤 Escuchar y Sugerir"; document.getElementById("eqStatus").style.display = "none"; }
   });
+
+  // PRESETS
+  const btnSaveEq = document.getElementById("btnSaveEqPreset"); const listContainer = document.getElementById("eqPresetsList");
+  function renderPresets() {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}"); const names = Object.keys(presets); listContainer.innerHTML = "";
+    if (names.length === 0) { listContainer.innerHTML = "<p style='color:#666; font-size:0.8em; text-align:center;'>No hay presets guardados.</p>"; return; }
+    names.forEach(name => {
+      const item = document.createElement("div"); item.className = "preset-item";
+      item.innerHTML = `<span>${name}</span><div class="preset-actions"><button class="btn-icon" onclick="loadEqPreset('${name}')">✅</button><button class="btn-icon" onclick="deleteEqPreset('${name}')">❌</button></div>`;
+      listContainer.appendChild(item);
+    });
+  }
+  window.deleteEqPreset = function(name) { let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}"); delete presets[name]; localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets)); renderPresets(); };
+  window.loadEqPreset = function(name) {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}"); const p = presets[name]; if (!p) return;
+    document.getElementById("eqcResult").style.display = "block"; document.getElementById("eqcTitle").textContent = "Preset: " + name; document.getElementById("eqcText").textContent = "Configuración cargada.";
+    setKnobAngle("knob-low", calcGainAngle(p.low)); setKnobAngle("knob-mid", calcGainAngle(p.mid)); setKnobAngle("knob-high", calcGainAngle(p.high)); setKnobAngle("knob-freq", calcFreqAngle(p.freq));
+    document.getElementById("val-low").textContent = p.low + " dB"; document.getElementById("val-mid").textContent = p.mid + " dB"; document.getElementById("val-high").textContent = p.high + " dB"; document.getElementById("val-freq").textContent = p.freq >= 1000 ? (p.freq/1000).toFixed(1) + " kHz" : p.freq + " Hz";
+    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none"); document.getElementById("eqStatus").style.display = "none";
+  };
+  btnSaveEq.addEventListener("click", () => {
+    if (document.getElementById("eqcResult").style.display === "none") return alert("Primero selecciona un instrumento.");
+    const name = prompt("Nombre del preset:"); if (!name) return;
+    const getAngle = (id) => { const tr = document.getElementById(id).style.transform; const m = tr.match(/rotate\(([-\d.]+)deg\)/); return m ? parseFloat(m[1]) : 0; };
+    const angleToGain = (a) => Math.round(((a + 135) / 270) * 30 - 15); const angleToFreq = (a) => Math.round(Math.exp(((a + 135) / 270) * (Math.log(8000) - Math.log(100)) + Math.log(100)));
+    const preset = { low: angleToGain(getAngle("knob-low")), mid: angleToGain(getAngle("knob-mid")), high: angleToGain(getAngle("knob-high")), freq: angleToFreq(getAngle("knob-freq")) };
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}"); presets[name] = preset; localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets)); renderPresets();
+  });
+  renderPresets();
 
   // AYUDA
   document.getElementById("btnHelpEq").addEventListener("click", () => {
@@ -443,101 +293,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("btnCloseGuide").addEventListener("click", () => { document.getElementById("guideModal").style.display = "none"; });
 
-  // DRAG KNOBS
   makeDraggable("knob-low"); makeDraggable("knob-mid"); makeDraggable("knob-high"); makeDraggable("knob-freq");
 });
-
-// ==========================================
-// PRESETS DE EQ CONSOLA
-// ==========================================
-document.addEventListener("DOMContentLoaded", () => {
-  const btnSaveEq = document.getElementById("btnSaveEqPreset");
-  const listContainer = document.getElementById("eqPresetsList");
-
-  function getKnobAngle(id) {
-    const tr = document.getElementById(id).style.transform;
-    const m = tr.match(/rotate\(([-\d.]+)deg\)/);
-    return m ? parseFloat(m[1]) : 0;
-  }
-  function angleToGain(angle) { return Math.round(((angle + 135) / 270) * 30 - 15); }
-  function angleToFreq(angle) {
-    const p = (angle + 135) / 270;
-    return Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
-  }
-  function calcGainAngle(val) { return ((val + 15) / 30) * 270 - 135; }
-  function calcFreqAngle(val) {
-    return ((Math.log(val) - Math.log(100)) / (Math.log(8000) - Math.log(100))) * 270 - 135;
-  }
-
-  function renderPresets() {
-    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
-    const names = Object.keys(presets);
-    listContainer.innerHTML = "";
-    if (names.length === 0) {
-      listContainer.innerHTML = "<p style='color:#666; font-size:0.8em; text-align:center;'>No hay presets guardados.</p>";
-      return;
-    }
-    names.forEach(name => {
-      const item = document.createElement("div");
-      item.className = "preset-item";
-      item.innerHTML = `<span>${name}</span>
-        <div class="preset-actions">
-          <button class="btn-icon" onclick="loadEqPreset('${name}')" title="Cargar">✅</button>
-          <button class="btn-icon" onclick="deleteEqPreset('${name}')" title="Eliminar">❌</button>
-        </div>`;
-      listContainer.appendChild(item);
-    });
-  }
-
-  window.deleteEqPreset = function(name) {
-    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
-    delete presets[name];
-    localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets));
-    renderPresets();
-  };
-
-  window.loadEqPreset = function(name) {
-    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
-    const p = presets[name];
-    if (!p) return;
-    
-    document.getElementById("eqcResult").style.display = "block";
-    document.getElementById("eqcTitle").textContent = "Preset: " + name;
-    document.getElementById("eqcText").textContent = "Configuración cargada.";
-    
-    setKnobAngle("knob-low", calcGainAngle(p.low));
-    setKnobAngle("knob-mid", calcGainAngle(p.mid));
-    setKnobAngle("knob-high", calcGainAngle(p.high));
-    setKnobAngle("knob-freq", calcFreqAngle(p.freq));
-    
-    document.getElementById("val-low").textContent = p.low + " dB";
-    document.getElementById("val-mid").textContent = p.mid + " dB";
-    document.getElementById("val-high").textContent = p.high + " dB";
-    document.getElementById("val-freq").textContent = p.freq >= 1000 ? (p.freq/1000).toFixed(1) + " kHz" : p.freq + " Hz";
-
-    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none");
-    document.getElementById("eqStatus").style.display = "none";
-  };
-
-  btnSaveEq.addEventListener("click", () => {
-    if (document.getElementById("eqcResult").style.display === "none") {
-      return alert("Primero selecciona un instrumento.");
-    }
-    const name = prompt("Nombre del preset:");
-    if (!name) return;
-    const preset = {
-      low: angleToGain(getKnobAngle("knob-low")),
-      mid: angleToGain(getKnobAngle("knob-mid")),
-      high: angleToGain(getKnobAngle("knob-high")),
-      freq: angleToFreq(getKnobAngle("knob-freq"))
-    };
-    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
-    presets[name] = preset;
-    localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets));
-    renderPresets();
-  });
-
-  renderPresets();
-});
-
-  
