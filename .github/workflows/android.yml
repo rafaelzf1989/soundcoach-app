@@ -87,13 +87,13 @@ jobs:
           import android.media.MediaRecorder;
           import android.os.Build;
           import android.os.Bundle;
+          import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import android.util.Base64;
           import java.util.Arrays;
 
           public class MainActivity extends Activity {
@@ -143,8 +143,8 @@ jobs:
                   @JavascriptInterface
                   public void startUsbAudioCapture() {
                       if (isRecording) return;
-                      
-                      // 1. Buscar el dispositivo USB de entrada
+
+                      // 1. Buscar el dispositivo USB de entrada de forma explícita
                       AudioDeviceInfo usbDevice = null;
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                           AudioDeviceInfo[] inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS);
@@ -157,8 +157,9 @@ jobs:
                           }
                       }
 
+                      // Si no se encuentra un dispositivo USB, no hacemos nada.
                       if (usbDevice == null) {
-                          // Si no hay USB, usamos el micrófono por defecto (fallback)
+                          return;
                       }
 
                       int sampleRate = 44100;
@@ -172,9 +173,8 @@ jobs:
 
                       audioRecord = new AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, channelConfig, audioFormat, minBufferSize);
                       
-                      if (usbDevice != null) {
-                          audioRecord.setPreferredDevice(usbDevice);
-                      }
+                      // 2. FORZAR el uso del dispositivo USB encontrado
+                      audioRecord.setPreferredDevice(usbDevice);
 
                       isRecording = true;
                       audioRecord.startRecording();
@@ -185,7 +185,6 @@ jobs:
                               while (isRecording) {
                                   int read = audioRecord.read(buffer, 0, buffer.length);
                                   if (read > 0) {
-                                      // Convertimos el buffer PCM a Base64 para enviarlo a JS
                                       String base64Data = Base64.encodeToString(Arrays.copyOf(buffer, read), Base64.NO_WRAP);
                                       final String jsCall = "window.receiveNativeAudio('" + base64Data + "');";
                                       runOnUiThread(() -> webView.evaluateJavascript(jsCall, null));
