@@ -991,3 +991,58 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 });
+
+/* ===== ETAPA 10 (Nativo): Puente de Audio USB ===== */
+let nativeAudioCtx = null;
+let nativeAnalyser = null;
+
+// Esta función la llama Java desde el hilo principal con el audio PCM en Base64
+window.receiveNativeAudio = function(base64Pcm) {
+  if (!nativeAudioCtx) {
+    // Creamos el contexto de audio al recibir el primer paquete
+    nativeAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    nativeAnalyser = nativeAudioCtx.createAnalyser();
+    nativeAnalyser.fftSize = 4096;
+  }
+
+  // Decodificar Base64 a Uint8Array -> Int16Array (PCM 16-bit)
+  const binaryString = atob(base64Pcm);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let i = 0; i < binaryString.length; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  
+  const pcm16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(pcm16.length);
+  
+  for (let i = 0; i < pcm16.length; i++) {
+    float32[i] = pcm16[i] / 32768.0; // Normalizar a -1.0 / 1.0
+  }
+
+  // Crear un buffer de audio y reproducirlo a través del analizador (sin sonar en altavoces)
+  const buffer = nativeAudioCtx.createBuffer(1, float32.length, nativeAudioCtx.sampleRate);
+  buffer.copyToChannel(float32, 0);
+  
+  const source = nativeAudioCtx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(nativeAnalyser);
+  // No conectamos a destination para no crear realimentación en el teléfono
+  source.start();
+
+  // Aquí puedes redirigir los datos de nativeAnalyser a tus funciones existentes de dibujo o detección de picos
+};
+
+// Función auxiliar para iniciar desde la interfaz de usuario
+function startNativeUsbAudio() {
+  if (window.AndroidAudio) {
+    window.AndroidAudio.startUsbAudioCapture();
+  } else {
+    alert("La captura nativa de audio no está disponible en esta versión.");
+  }
+}
+
+function stopNativeUsbAudio() {
+  if (window.AndroidAudio) {
+    window.AndroidAudio.stopUsbAudioCapture();
+  }
+}

@@ -80,24 +80,29 @@ jobs:
           import android.content.Intent;
           import android.content.IntentFilter;
           import android.content.pm.PackageManager;
-          import android.hardware.usb.UsbConstants;
-          import android.hardware.usb.UsbDevice;
-          import android.hardware.usb.UsbManager;
+          import android.media.AudioDeviceInfo;
+          import android.media.AudioFormat;
+          import android.media.AudioManager;
+          import android.media.AudioRecord;
+          import android.media.MediaRecorder;
           import android.os.Build;
           import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import java.util.HashMap;
+          import android.util.Base64;
+          import java.util.Arrays;
 
           public class MainActivity extends Activity {
               private static final int REQ_AUDIO = 101;
-              private static final String ACTION_USB_PERMISSION = "com.rafael.soundcoach.USB_PERMISSION";
               private WebView webView;
-              private UsbManager usbManager;
-              private PendingIntent permissionIntent;
+              private AudioRecord audioRecord;
+              private boolean isRecording = false;
+              private Thread recordingThread;
+              private AudioManager audioManager;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -109,17 +114,7 @@ jobs:
                       }
                   }
 
-                  usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
-                  permissionIntent = PendingIntent.getBroadcast(this, 0, new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
-                  
-                  IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      registerReceiver(usbReceiver, filter, Context.RECEIVER_EXPORTED);
-                  } else {
-                      registerReceiver(usbReceiver, filter);
-                  }
-
-                  checkForUsbAudioDevices();
+                  audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
 
                   webView = new WebView(this);
                   setContentView(webView);
@@ -129,19 +124,14 @@ jobs:
                   s.setDomStorageEnabled(true);
                   s.setMediaPlaybackRequiresUserGesture(false);
 
+                  webView.addJavascriptInterface(new WebAppInterface(), "AndroidAudio");
+
                   webView.setWebViewClient(new WebViewClient());
                   webView.setWebChromeClient(new WebChromeClient() {
                       @Override
                       public void onPermissionRequest(final PermissionRequest request) {
                           runOnUiThread(() -> {
-                              String[] resources = request.getResources();
-                              for (String res : resources) {
-                                  if (res.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-                                      request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                                      return;
-                                  }
-                              }
-                              request.deny();
+                              request.grant(request.getResources());
                           });
                       }
                   });
@@ -149,37 +139,72 @@ jobs:
                   webView.loadUrl("file:///android_asset/index.html");
               }
 
-              private void checkForUsbAudioDevices() {
-                  HashMap<String, UsbDevice> deviceList = usbManager.getDeviceList();
-                  for (UsbDevice device : deviceList.values()) {
-                      if (device.getDeviceClass() == UsbConstants.USB_CLASS_AUDIO) {
-                          if (!usbManager.hasPermission(device)) {
-                              usbManager.requestPermission(device, permissionIntent);
-                          }
-                      }
-                  }
-              }
-
-              private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
-                  public void onReceive(Context context, Intent intent) {
-                      String action = intent.getAction();
-                      if (ACTION_USB_PERMISSION.equals(action)) {
-                          synchronized (this) {
-                              UsbDevice device = (UsbDevice) intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-                              if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
-                                  if (device != null) {
-                                      // Permiso concedido
-                                  }
+              public class WebAppInterface {
+                  @JavascriptInterface
+                  public void startUsbAudioCapture() {
+                      if (isRecording) return;
+                      
+                      // 1. Buscar el dispositivo USB de entrada
+                      AudioDeviceInfo usbDevice = null;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          AudioDeviceInfo[] inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS);
+                          for (AudioDeviceInfo device : inputs) {
+                              if (device.getType() == AudioDeviceInfo.TYPE_USB_DEVICE || 
+                                  device.getType() == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                                  usbDevice = device;
+                                  break;
                               }
                           }
                       }
-                  }
-              };
 
-              @Override
-              protected void onDestroy() {
-                  super.onDestroy();
-                  unregisterReceiver(usbReceiver);
+                      if (usbDevice == null) {
+                          // Si no hay USB, usamos el micrófono por defecto (fallback)
+                      }
+
+                      int sampleRate = 44100;
+                      int channelConfig = AudioFormat.CHANNEL_IN_MONO;
+                      int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
+                      int minBufferSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat);
+
+                      if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                          return;
+                      }
+
+                      audioRecord = new AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, channelConfig, audioFormat, minBufferSize);
+                      
+                      if (usbDevice != null) {
+                          audioRecord.setPreferredDevice(usbDevice);
+                      }
+
+                      isRecording = true;
+                      audioRecord.startRecording();
+
+                      recordingThread = new Thread(new Runnable() {
+                          public void run() {
+                              byte[] buffer = new byte[minBufferSize];
+                              while (isRecording) {
+                                  int read = audioRecord.read(buffer, 0, buffer.length);
+                                  if (read > 0) {
+                                      // Convertimos el buffer PCM a Base64 para enviarlo a JS
+                                      String base64Data = Base64.encodeToString(Arrays.copyOf(buffer, read), Base64.NO_WRAP);
+                                      final String jsCall = "window.receiveNativeAudio('" + base64Data + "');";
+                                      runOnUiThread(() -> webView.evaluateJavascript(jsCall, null));
+                                  }
+                              }
+                          }
+                      });
+                      recordingThread.start();
+                  }
+
+                  @JavascriptInterface
+                  public void stopUsbAudioCapture() {
+                      isRecording = false;
+                      if (audioRecord != null) {
+                          try { audioRecord.stop(); } catch (Exception e) {}
+                          audioRecord.release();
+                          audioRecord = null;
+                      }
+                  }
               }
 
               @Override
