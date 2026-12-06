@@ -8,7 +8,7 @@
     :root { --bg: #0f172a; --card: #1e293b; --primary: #2a6fdb; --text: #e2e8f0; --text-muted: #94a3b8; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 15px; padding-bottom: 80px; overflow-x: hidden; }
-    .header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px; }
+    .header { padding-left: 70px; display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px; }
     .header h1 { font-size: 1.5em; color: #6cf; }
     .header span { font-size: 0.75em; color: #6cf; font-weight: bold; letter-spacing: 1px; }
     .vista { display: none; flex-direction: column; gap: 15px; }
@@ -25,7 +25,7 @@
     .opcion-btn.seleccionado { background: var(--primary); border-color: var(--primary); color: #fff; }
     input[type=range] { width: 100%; margin-top: 15px; }
     
-    .fab { position: fixed; bottom: 20px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 24px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 1000; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+    .fab { position: fixed; top: 15px; left: 15px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 24px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.7); z-index: 9999; cursor: pointer; display: flex; justify-content: center; align-items: center; }
     .menu-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 999; display: none; }
     .menu-overlay.active { display: block; }
     .side-menu { position: fixed; top: 0; left: -280px; width: 260px; height: 100vh; background: #1e293b; z-index: 1001; transition: left 0.3s ease; display: flex; flex-direction: column; padding-top: 20px; }
@@ -254,6 +254,11 @@
   <script src="app.js"></script>
 
   <!-- MENU LATERAL Y BOTON FLOTANTE -->
+  
+  
+  
+
+  
   
   
   
