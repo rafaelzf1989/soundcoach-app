@@ -157,6 +157,8 @@ function makeDraggable(knobId) {
     if (angle > 180) angle -= 360;
     angle = Math.max(-135, Math.min(135, angle));
     knob.style.transform = "rotate(" + angle + "deg)"; updateValueDisplay(angle);
+    const btnApply = document.getElementById("btn-apply-" + knobId.split("-")[1]);
+    if (btnApply) btnApply.style.display = "none";
     const path = document.getElementById('path-' + knobId.split("-")[1]); if (path) path.style.display = "none";
   }
   function stopDrag() { isDragging = false; }
@@ -220,7 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("eqcTitle").textContent = currentEqData.title; document.getElementById("eqcText").textContent = currentEqData.text;
       setKnobAngle("knob-low", calcGainAngle(currentEqData.low)); setKnobAngle("knob-mid", calcGainAngle(currentEqData.mid)); setKnobAngle("knob-high", calcGainAngle(currentEqData.high));
       document.getElementById("val-low").textContent = currentEqData.low + " dB"; document.getElementById("val-mid").textContent = currentEqData.mid + " dB"; document.getElementById("val-high").textContent = currentEqData.high + " dB"; document.getElementById("val-freq").textContent = currentEqData.freq >= 1000 ? (currentEqData.freq/1000).toFixed(1) + " kHz" : currentEqData.freq + " Hz";
-      document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none"); document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
+      document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none"); document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none"); document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
     });
   });
 
@@ -247,9 +249,45 @@ document.addEventListener("DOMContentLoaded", () => {
         const aL = getAngle("knob-low"), aM = getAngle("knob-mid"), aH = getAngle("knob-high");
         const vL = Math.round(((aL + 135) / 270) * 30 - 15), vM = Math.round(((aM + 135) / 270) * 30 - 15), vH = Math.round(((aH + 135) / 270) * 30 - 15);
         let sug = [];
-        if (Math.abs(fL - vL) >= 1) { updateArc("low", aL, calcGainAngle(fL)); sug.push(`LOW: estás en ${vL}dB, mueve a <b>${fL}dB</b>`); }
-        if (Math.abs(fM - vM) >= 1) { updateArc("mid", aM, calcGainAngle(fM)); sug.push(`MID: estás en ${vM}dB, mueve a <b>${fM}dB</b>`); }
-        if (Math.abs(fH - vH) >= 1) { updateArc("high", aH, calcGainAngle(fH)); sug.push(`HIGH: estás en ${vH}dB, mueve a <b>${fH}dB</b>`); }
+        // Ocultar todos los botones primero
+        document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none");
+
+        if (Math.abs(fL - vL) >= 1) {
+          updateArc("low", aL, calcGainAngle(fL));
+          sug.push(`LOW: estás en ${vL}dB, mueve a <b>${fL}dB</b>`);
+          const btn = document.getElementById("btn-apply-low");
+          btn.style.display = "flex";
+          btn.onclick = () => {
+            setKnobAngle("knob-low", calcGainAngle(fL));
+            document.getElementById("val-low").textContent = fL + " dB";
+            btn.style.display = "none";
+            document.getElementById("path-low").style.display = "none";
+          };
+        }
+        if (Math.abs(fM - vM) >= 1) {
+          updateArc("mid", aM, calcGainAngle(fM));
+          sug.push(`MID: estás en ${vM}dB, mueve a <b>${fM}dB</b>`);
+          const btn = document.getElementById("btn-apply-mid");
+          btn.style.display = "flex";
+          btn.onclick = () => {
+            setKnobAngle("knob-mid", calcGainAngle(fM));
+            document.getElementById("val-mid").textContent = fM + " dB";
+            btn.style.display = "none";
+            document.getElementById("path-mid").style.display = "none";
+          };
+        }
+        if (Math.abs(fH - vH) >= 1) {
+          updateArc("high", aH, calcGainAngle(fH));
+          sug.push(`HIGH: estás en ${vH}dB, mueve a <b>${fH}dB</b>`);
+          const btn = document.getElementById("btn-apply-high");
+          btn.style.display = "flex";
+          btn.onclick = () => {
+            setKnobAngle("knob-high", calcGainAngle(fH));
+            document.getElementById("val-high").textContent = fH + " dB";
+            btn.style.display = "none";
+            document.getElementById("path-high").style.display = "none";
+          };
+        }
         document.getElementById("eqStatus").innerHTML = sug.length > 0 ? sug.join("<br>") + "<br><span style='color:#4ade80;font-size:0.8em;'>(El arco verde te muestra el camino)</span>" : "¡Posición óptima!";
         document.getElementById("btnListenEq").textContent = "🎤 Escuchar y Sugerir";
       }, 3000);
@@ -273,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("eqcResult").style.display = "block"; document.getElementById("eqcTitle").textContent = "Preset: " + name; document.getElementById("eqcText").textContent = "Configuración cargada.";
     setKnobAngle("knob-low", calcGainAngle(p.low)); setKnobAngle("knob-mid", calcGainAngle(p.mid)); setKnobAngle("knob-high", calcGainAngle(p.high)); setKnobAngle("knob-freq", calcFreqAngle(p.freq));
     document.getElementById("val-low").textContent = p.low + " dB"; document.getElementById("val-mid").textContent = p.mid + " dB"; document.getElementById("val-high").textContent = p.high + " dB"; document.getElementById("val-freq").textContent = p.freq >= 1000 ? (p.freq/1000).toFixed(1) + " kHz" : p.freq + " Hz";
-    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none"); document.getElementById("eqStatus").style.display = "none";
+    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none"); document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none"); document.getElementById("eqStatus").style.display = "none";
   };
   btnSaveEq.addEventListener("click", () => {
     if (document.getElementById("eqcResult").style.display === "none") return alert("Primero selecciona un instrumento.");

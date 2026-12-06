@@ -75,7 +75,17 @@
     .eq-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .eq-freq { color: #6cf; font-size: 0.85em; font-weight: 600; }
     .eq-advice { margin: 8px 0; font-size: 0.9em; color: #bbb; line-height: 1.35; }
-  </style>
+  
+    .lbl-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .apply-btn {
+      background: #4ade80; color: #0f172a; border: none; border-radius: 50%;
+      width: 26px; height: 26px; font-size: 14px; font-weight: bold;
+      cursor: pointer; display: none; justify-content: center; align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .apply-btn:active { background: #22c55e; transform: scale(0.95); }
+
+</style>
 </head>
 <body>
   <div class="header">
@@ -189,28 +199,40 @@
             <svg class="luminous-arc" id="arc-high" viewBox="0 0 100 100"><path class="arc-path" id="path-high"></path></svg>
             <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-high"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-title">HIGH<br><span>12 kHz</span></div><div class="lbl-value" id="val-high">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">HIGH<br><span>12 kHz</span></div><div class="lbl-row">
+              <div class="lbl-value" id="val-high">0 dB</div</div>
+              <button class="apply-btn" id="btn-apply-high">⏩</button>
+            </div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
         <div class="knob-row">
           <div class="knob-container">
             <svg class="luminous-arc" id="arc-mid" viewBox="0 0 100 100"><path class="arc-path" id="path-mid"></path></svg>
             <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-mid"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-title">MID</div><div class="lbl-value" id="val-mid">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">MID</div><div class="lbl-row">
+              <div class="lbl-value" id="val-mid">0 dB</div</div>
+              <button class="apply-btn" id="btn-apply-mid">⏩</button>
+            </div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
         <div class="knob-row">
           <div class="knob-container">
             <svg class="luminous-arc" id="arc-freq" viewBox="0 0 100 100"><path class="arc-path" id="path-freq"></path></svg>
             <div class="knob-ticks"></div><div class="knob-cap knob-cyan" id="knob-freq"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-title">FREQ<br><span>Hz</span></div><div class="lbl-value" id="val-freq">800 Hz</div><div class="lbl-range"><span>100</span><span>8k</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">FREQ<br><span>Hz</span></div><div class="lbl-row">
+              <div class="lbl-value" id="val-freq">800 Hz</div</div>
+              <button class="apply-btn" id="btn-apply-freq">⏩</button>
+            </div><div class="lbl-range"><span>100</span><span>8k</span></div></div>
         </div>
         <div class="knob-row">
           <div class="knob-container">
             <svg class="luminous-arc" id="arc-low" viewBox="0 0 100 100"><path class="arc-path" id="path-low"></path></svg>
             <div class="knob-ticks"></div><div class="knob-cap knob-blue" id="knob-low"><div class="knob-indicator"></div></div>
           </div>
-          <div class="knob-labels"><div class="lbl-title">LOW<br><span>80 Hz</span></div><div class="lbl-value" id="val-low">0 dB</div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
+          <div class="knob-labels"><div class="lbl-title">LOW<br><span>80 Hz</span></div><div class="lbl-row">
+              <div class="lbl-value" id="val-low">0 dB</div</div>
+              <button class="apply-btn" id="btn-apply-low">⏩</button>
+            </div><div class="lbl-range"><span>-15</span><span>+15</span></div></div>
         </div>
       </div>
       <div class="card"><p id="eqcText" style="font-size:0.9em; color:#bbb;"></p></div>
