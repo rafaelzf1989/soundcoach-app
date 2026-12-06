@@ -20,7 +20,7 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Guia","Entrena","AntiFb","RingOut"].forEach(function(n){
+  ["Rta","Gen","Guia","Entrena","AntiFb","RingOut","EqConsola"].forEach(function(n){
     var t = document.getElementById("tab"+n);
     var v = document.getElementById("vista"+n);
     if (t) t.classList.toggle("activa", n===nombre);
@@ -33,6 +33,7 @@ document.getElementById("tabGuia").addEventListener("click", function(){ mostrar
 document.getElementById("tabEntrena").addEventListener("click", function(){ mostrarVista("Entrena"); });
 document.getElementById("tabAntiFb").addEventListener("click", function(){ mostrarVista("AntiFb"); });
 document.getElementById("tabRingOut").addEventListener("click", function(){ mostrarVista("RingOut"); });
+document.getElementById("tabEqConsola").addEventListener("click", function(){ mostrarVista("EqConsola"); });
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -795,4 +796,77 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initRingOut);
 } else {
   initRingOut();
+}
+
+/* ===== ETAPA 7: Logica de EQ para Consola Behringer ===== */
+const EQ_CONSOLA_DATA = {
+  "voz-masc": {
+    title: "Voz Masculina",
+    low: "Corta un poco (aprox. -2 dB) si el sonido es 'embarrado' o capta ruido del escenario.",
+    midFreq: "250 - 400 Hz",
+    mid: "Corta unos 3 dB en esta zona si la voz suena 'hueca'. Si suena nasal, busca los 800 Hz y corta ahí.",
+    high: "Realza ligeramente (+2 dB) para darle claridad y aire a la voz."
+  },
+  "voz-fem": {
+    title: "Voz Femenina",
+    low: "Corta casi del todo (-4 a -6 dB) para quitar ruidos de manipulación del micro.",
+    midFreq: "2 - 3 kHz",
+    mid: "Corta en 2 kHz si la voz es muy chillona o penetrante. Realza en 1 kHz si necesitas más presencia.",
+    high: "Realza (+2 a +3 dB) en 12 kHz para dar ese toque brillante y profesional."
+  },
+  "guitarra": {
+    title: "Guitarra Acústica",
+    low: "Corta (-3 dB) en 80 Hz para que no compita con el bombo y el bajo.",
+    midFreq: "800 Hz - 1.5 kHz",
+    mid: "Si suena 'acartonada' o nasal, busca esta frecuencia con la perilla y corta -3 dB.",
+    high: "Realza (+2 dB) para resaltar el brillo de las cuerdas y la púa."
+  },
+  "bombo": {
+    title: "Bombo / Batería",
+    low: "Realza (+3 a +4 dB) si quieres más pegada y cuerpo en el pecho.",
+    midFreq: "300 - 500 Hz",
+    mid: "Corta fuerte (-4 dB) en esta zona para quitar el sonido a 'caja de cartón'.",
+    high: "Realza (+2 dB) para que el golpe del pedal o la baqueta tenga ataque y definición."
+  }
+};
+
+function initEqConsola() {
+  const botones = document.querySelectorAll(".eqc-buttons button");
+  const resultDiv = document.getElementById("eqcResult");
+  const titleEl = document.getElementById("eqcTitle");
+  const lowEl = document.getElementById("eqcLow");
+  const midFreqEl = document.getElementById("eqcMidFreq");
+  const midEl = document.getElementById("eqcMid");
+  const highEl = document.getElementById("eqcHigh");
+
+  if (!botones.length) return;
+
+  botones.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      // Quitar clase active de todos
+      botones.forEach(function(b) { b.classList.remove("active"); });
+      // Poner active al pulsado
+      btn.classList.add("active");
+
+      // Obtener datos
+      const key = btn.getAttribute("data-inst");
+      const data = EQ_CONSOLA_DATA[key];
+
+      if (data) {
+        titleEl.textContent = data.title;
+        lowEl.textContent = data.low;
+        midFreqEl.textContent = data.midFreq;
+        midEl.textContent = data.mid;
+        highEl.textContent = data.high;
+        
+        resultDiv.style.display = "block";
+      }
+    });
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initEqConsola);
+} else {
+  initEqConsola();
 }

@@ -357,6 +357,57 @@
   font-style: italic;
 }
 
+.eqc-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.eqc-buttons button {
+  background: #1c1f24;
+  border: 1px solid #2c3038;
+  color: #e6e6e6;
+  padding: 12px 8px;
+  border-radius: 8px;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.eqc-buttons button:active, .eqc-buttons button.active {
+  background: #2a6fdb;
+  border-color: #2a6fdb;
+  color: #fff;
+}
+.eqc-card {
+  background: #1c1f24;
+  border: 1px solid #2c3038;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.eqc-knob {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2c3038;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  color: #fff;
+}
+.freq-badge {
+  background: #2a6fdb;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.8em;
+  font-weight: bold;
+}
+.eqc-card p {
+  margin: 0;
+  font-size: 0.95em;
+  color: #bbb;
+  line-height: 1.4;
+}
+
 /* ===== Fin ETAPA 4 estilos ===== */
   </style>
 </head>
@@ -370,6 +421,7 @@
     <button class="tab-btn" id="tabEntrena" type="button">Entrenamiento</button>
     <button class="tab-btn" id="tabAntiFb" type="button">Anti-Feedback</button>
     <button class="tab-btn" id="tabRingOut" type="button">Ring Out</button>
+    <button class="tab-btn" id="tabEqConsola" type="button">EQ Consola</button>
   </div>
 
   <!-- VISTA 1: ANALIZADOR RTA -->
@@ -498,6 +550,33 @@
     <div id="ringOutHistory" style="margin-top: 20px;">
       <h3 style="font-size: 1em; color: #bbb; margin-bottom: 8px;">Cortes aplicados:</h3>
       <ul id="roList" style="list-style: none; padding: 0; margin: 0;"></ul>
+    </div>
+  </section>
+  <section id="vistaEqConsola" class="vista">
+    <h2>EQ para tu Behringer</h2>
+    <p>Selecciona el instrumento o voz para ver cómo ajustar las perillas físicas de tu consola.</p>
+    
+    <div class="eqc-buttons">
+      <button data-inst="voz-masc" type="button">Voz Masculina</button>
+      <button data-inst="voz-fem" type="button">Voz Femenina</button>
+      <button data-inst="guitarra" type="button">Guitarra Acústica</button>
+      <button data-inst="bombo" type="button">Bombo / Batería</button>
+    </div>
+
+    <div id="eqcResult" style="display: none;">
+      <h3 id="eqcTitle" style="color: #6cf; margin-top: 20px;">Instrumento</h3>
+      <div class="eqc-card">
+        <div class="eqc-knob"><strong>LOW (80 Hz)</strong></div>
+        <p id="eqcLow">---</p>
+      </div>
+      <div class="eqc-card">
+        <div class="eqc-knob"><strong>MID (Medios)</strong> <span id="eqcMidFreq" class="freq-badge">---</span></div>
+        <p id="eqcMid">---</p>
+      </div>
+      <div class="eqc-card">
+        <div class="eqc-knob"><strong>HIGH (12 kHz)</strong></div>
+        <p id="eqcHigh">---</p>
+      </div>
     </div>
   </section>
 </body>
