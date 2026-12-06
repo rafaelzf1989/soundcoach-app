@@ -617,11 +617,22 @@ function detectFbLoop() {
   fbAnimId = requestAnimationFrame(detectFbLoop);
 }
 
-// Conectar el botón de Iniciar/Detener
-document.getElementById("btnStartFb").addEventListener("click", function() {
-  if (fbActive) {
-    stopFbDetection();
-  } else {
-    startFbDetection();
+// Conectar el botón de Iniciar/Detener (esperando a que el DOM esté listo)
+function initAntiFb() {
+  const btn = document.getElementById("btnStartFb");
+  if (btn) {
+    btn.addEventListener("click", function() {
+      if (fbActive) {
+        stopFbDetection();
+      } else {
+        startFbDetection();
+      }
+    });
   }
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAntiFb);
+} else {
+  initAntiFb();
+}
