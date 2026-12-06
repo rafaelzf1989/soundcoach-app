@@ -653,6 +653,72 @@
       to { box-shadow: 0 0 25px 10px #4ade80, inset 0 0 15px #4ade80; }
     }
 
+
+    .knob-wrapper {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      margin-bottom: 5px;
+    }
+    
+    /* La perilla base (Efecto 3D Behringer) */
+    .eqc-knob {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: absolute;
+      top: 0; left: 0;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.8), inset 0 2px 4px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.6);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: grab;
+      z-index: 2;
+    }
+    .eqc-knob:active { cursor: grabbing; }
+    
+    /* Colores Behringer */
+    .knob-blue { background: radial-gradient(circle at 50% 20%, #4a90e2, #1e3a8a 80%); }
+    .knob-cyan { background: radial-gradient(circle at 50% 20%, #60a5fa, #1e40af 80%); }
+
+    /* El relieve estriado (Knurling) */
+    .eqc-knob::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, transparent 0deg 8deg, rgba(0,0,0,0.4) 8deg 16deg);
+      z-index: -1;
+    }
+
+    /* La línea blanca indicadora */
+    .eqc-indicator {
+      position: absolute;
+      top: 6px; left: 50%;
+      width: 3px; height: 18px;
+      background: #fff;
+      border-radius: 2px;
+      transform: translateX(-50%);
+      box-shadow: 0 0 3px rgba(0,0,0,0.5);
+    }
+
+    /* La aguja fantasma (Muestra la posición anterior) */
+    .ghost-needle {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      z-index: 1;
+      transition: transform 0.3s ease;
+      pointer-events: none; /* Para que no bloquee el toque */
+    }
+    .ghost-needle::after {
+      content: "";
+      position: absolute;
+      top: 2px; left: 50%;
+      width: 4px; height: 28px;
+      background: #fbbf24; /* Color ámbar para la posición anterior */
+      border-radius: 2px;
+      transform: translateX(-50%);
+      box-shadow: 0 0 8px #fbbf24;
+    }
+
 </style>
 </head>
 <body>
@@ -797,28 +863,40 @@
       <div class="eqc-console-panel">
         <!-- HIGH -->
         <div class="eqc-knob-group">
-          <div class="eqc-knob" id="knob-high"><div class="eqc-indicator"></div></div>
+          <div class="knob-wrapper">
+            <div class="ghost-needle" id="ghost-high"></div>
+            <div class="eqc-knob knob-blue" id="knob-high"><div class="eqc-indicator"></div></div>
+          </div>
           <span class="eqc-label">HIGH<br>12 kHz</span>
           <span class="eqc-scale">-15 | +15</span>
         </div>
         
         <!-- MID -->
         <div class="eqc-knob-group">
-          <div class="eqc-knob" id="knob-mid"><div class="eqc-indicator"></div></div>
+          <div class="knob-wrapper">
+            <div class="ghost-needle" id="ghost-mid"></div>
+            <div class="eqc-knob knob-blue" id="knob-mid"><div class="eqc-indicator"></div></div>
+          </div>
           <span class="eqc-label">MID</span>
           <span class="eqc-scale">-15 | +15</span>
         </div>
 
         <!-- FREQ -->
         <div class="eqc-knob-group">
-          <div class="eqc-knob eqc-knob-blue" id="knob-freq"><div class="eqc-indicator"></div></div>
+          <div class="knob-wrapper">
+            <div class="ghost-needle" id="ghost-freq"></div>
+            <div class="eqc-knob knob-cyan" id="knob-freq"><div class="eqc-indicator"></div></div>
+          </div>
           <span class="eqc-label">FREQ</span>
           <span class="eqc-scale">100 - 8k</span>
         </div>
 
         <!-- LOW -->
         <div class="eqc-knob-group">
-          <div class="eqc-knob" id="knob-low"><div class="eqc-indicator"></div></div>
+          <div class="knob-wrapper">
+            <div class="ghost-needle" id="ghost-low"></div>
+            <div class="eqc-knob knob-blue" id="knob-low"><div class="eqc-indicator"></div></div>
+          </div>
           <span class="eqc-label">LOW<br>80 Hz</span>
           <span class="eqc-scale">-15 | +15</span>
         </div>

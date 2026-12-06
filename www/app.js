@@ -841,9 +841,14 @@ const EQ_CONSOLA_DATA = {
   }
 };
 
-function setKnobAngle(id, angle) {
+function setKnobAngle(id, angle, showGhost) {
   const knob = document.getElementById(id);
   if (knob) {
+    const ghost = document.getElementById("ghost-" + id.replace("knob-", ""));
+    // Si showGhost es verdadero, guardamos la posición actual en el fantasma
+    if (showGhost && ghost) {
+      ghost.style.transform = knob.style.transform || "rotate(0deg)";
+    }
     knob.style.transform = "rotate(" + angle + "deg)";
   }
 }
@@ -1314,27 +1319,36 @@ document.addEventListener("DOMContentLoaded", function() {
         finalMid = Math.max(-15, Math.min(15, finalMid));
         finalHigh = Math.max(-15, Math.min(15, finalHigh));
 
-        // Mover las perillas a las posiciones calculadas
+        // Mover las perillas a las posiciones calculadas (activando el fantasma)
         const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
-        setKnobAngle("knob-low", calcGainAngle(finalLow));
-        setKnobAngle("knob-mid", calcGainAngle(finalMid));
-        setKnobAngle("knob-high", calcGainAngle(finalHigh));
-        setKnobAngle("knob-freq", ((Math.log(data.freq) - Math.log(100)) / (Math.log(8000) - Math.log(100))) * 270 - 135);
+        const calcFreqAngle = (val) => {
+            const minF = 100, maxF = 8000;
+            const p = (Math.log(val) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF));
+            return p * 270 - 135;
+        };
 
-        // Encender el brillo en las perillas que necesitan ajuste
-        if (finalMid !== data.mid) document.getElementById("knob-mid").classList.add("glowing-knob");
-        if (finalHigh !== data.high) document.getElementById("knob-high").classList.add("glowing-knob");
-        if (finalLow !== data.low) document.getElementById("knob-low").classList.add("glowing-knob");
-        
-        // Siempre brilla un poco la de FREQ si el instrumento lo amerita
-        document.getElementById("knob-freq").classList.add("glowing-knob");
+        setKnobAngle("knob-low", calcGainAngle(finalLow), finalLow !== data.low);
+        setKnobAngle("knob-mid", calcGainAngle(finalMid), finalMid !== data.mid);
+        setKnobAngle("knob-high", calcGainAngle(finalHigh), finalHigh !== data.high);
+        setKnobAngle("knob-freq", calcFreqAngle(data.freq), false); // FREQ no suele cambiar en la sugerencia
 
-        statusText.textContent = "¡Ajuste sugerido! Mueve las perillas físicas a las posiciones iluminadas.";
+        // Generar texto exacto
+        let sugerencias = [];
+        if (finalLow !== data.low) sugerencias.push("LOW a " + (finalLow > 0 ? "+" : "") + finalLow + " dB");
+        if (finalMid !== data.mid) sugerencias.push("MID a " + (finalMid > 0 ? "+" : "") + finalMid + " dB");
+        if (finalHigh !== data.high) sugerencias.push("HIGH a " + (finalHigh > 0 ? "+" : "") + finalHigh + " dB");
+
+        if (sugerencias.length > 0) {
+          statusText.innerHTML = "<strong>Ajuste sugerido:</strong><br>Mueve " + sugerencias.join(" y ") + ".<br><span style='font-size:0.85em; color:#fbbf24;'>(La aguja ámbar marca tu posición anterior)</span>";
+        } else {
+          statusText.innerHTML = "¡La posición de tus perillas es óptima para este sonido!";
+        }
+
         btnListen.textContent = "🎤 Escuchar y Sugerir Ajuste";
         btnListen.disabled = false;
 
-        // Ocultar el mensaje después de 5 segundos
-        setTimeout(() => { statusText.style.display = "none"; }, 5000);
+        // Ocultar el mensaje después de 10 segundos
+        setTimeout(() => { statusText.style.display = "none"; }, 10000);
 
       }, 3000); // 3 segundos de escucha
 
@@ -1345,4 +1359,54 @@ document.addEventListener("DOMContentLoaded", function() {
       statusText.style.display = "none";
     }
   });
+});
+
+
+/* ===== ETAPA 12: Perillas Arrastrables ===== */
+function makeDraggable(knobId, type) {
+  const knob = document.getElementById(knobId);
+  if (!knob) return;
+  let isDragging = false;
+  let currentAngle = 0;
+
+  function startDrag(e) {
+    isDragging = true;
+    document.body.style.userSelect = 'none';
+  }
+
+  function drag(e) {
+    if (!isDragging) return;
+    e.preventDefault();
+    const rect = knob.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    let angle = Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI) + 90;
+    if (angle > 180) angle -= 360;
+    angle = Math.max(-135, Math.min(135, angle)); // Limitar de -135 a +135
+    
+    knob.style.transform = "rotate(" + angle + "deg)";
+    currentAngle = angle;
+  }
+
+  function stopDrag() {
+    isDragging = false;
+    document.body.style.userSelect = '';
+  }
+
+  knob.addEventListener('mousedown', startDrag);
+  window.addEventListener('mousemove', drag);
+  window.addEventListener('mouseup', stopDrag);
+  knob.addEventListener('touchstart', startDrag, {passive: false});
+  window.addEventListener('touchmove', drag, {passive: false});
+  window.addEventListener('touchend', stopDrag);
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  makeDraggable("knob-low", "gain");
+  makeDraggable("knob-mid", "gain");
+  makeDraggable("knob-high", "gain");
+  makeDraggable("knob-freq", "freq");
 });
