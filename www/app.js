@@ -215,7 +215,39 @@ function makeDraggable(knobId) {
   const knob = document.getElementById(knobId);
   if (!knob) return;
   let isDragging = false;
-  function startDrag(e) { isDragging = true; e.preventDefault(); }
+  let lastTap = 0;
+
+  function updateValueDisplay(angle) {
+    const id = knobId.split("-")[1];
+    const valEl = document.getElementById("val-" + id);
+    if (!valEl) return;
+    if (id === "freq") {
+      const p = (angle + 135) / 270;
+      const freq = Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
+      valEl.textContent = freq >= 1000 ? (freq/1000).toFixed(1) + " kHz" : freq + " Hz";
+    } else {
+      const db = Math.round(((angle + 135) / 270) * 30 - 15);
+      valEl.textContent = (db > 0 ? "+" : "") + db + " dB";
+    }
+  }
+
+  function startDrag(e) {
+    const currentTime = new Date().getTime();
+    const tapLength = currentTime - lastTap;
+    if (tapLength < 300 && tapLength > 0) {
+      // Doble toque detectado: Resetear a 0 (centro)
+      knob.style.transform = "rotate(0deg)";
+      updateValueDisplay(0);
+      const path = document.getElementById('path-' + knobId.split("-")[1]);
+      if (path) path.style.display = "none";
+      e.preventDefault();
+      return;
+    }
+    lastTap = currentTime;
+    isDragging = true;
+    e.preventDefault();
+  }
+
   function drag(e) {
     if (!isDragging) return;
     e.preventDefault();
@@ -227,11 +259,14 @@ function makeDraggable(knobId) {
     if (angle > 180) angle -= 360;
     angle = Math.max(-135, Math.min(135, angle));
     knob.style.transform = "rotate(" + angle + "deg)";
-    const arcId = knobId.split("-")[1];
-    const path = document.getElementById('path-' + arcId);
+    updateValueDisplay(angle);
+    
+    const path = document.getElementById('path-' + knobId.split("-")[1]);
     if (path) path.style.display = "none";
   }
+
   function stopDrag() { isDragging = false; }
+
   knob.addEventListener('mousedown', startDrag); window.addEventListener('mousemove', drag); window.addEventListener('mouseup', stopDrag);
   knob.addEventListener('touchstart', startDrag, {passive: false}); window.addEventListener('touchmove', drag, {passive: false}); window.addEventListener('touchend', stopDrag);
 }
@@ -411,79 +446,93 @@ document.addEventListener("DOMContentLoaded", () => {
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
   const btnSaveEq = document.getElementById("btnSaveEqPreset");
-  const btnLoadEq = document.getElementById("btnLoadEqPreset");
+  const listContainer = document.getElementById("eqPresetsList");
 
-  if (!btnSaveEq || !btnLoadEq) return;
-
-  // Función para leer el ángulo de una perilla
   function getKnobAngle(id) {
     const tr = document.getElementById(id).style.transform;
     const m = tr.match(/rotate\(([-\d.]+)deg\)/);
     return m ? parseFloat(m[1]) : 0;
   }
-
-  // Convertir ángulo a valor (dB o Hz)
   function angleToGain(angle) { return Math.round(((angle + 135) / 270) * 30 - 15); }
   function angleToFreq(angle) {
     const p = (angle + 135) / 270;
     return Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
   }
+  function calcGainAngle(val) { return ((val + 15) / 30) * 270 - 135; }
+  function calcFreqAngle(val) {
+    return ((Math.log(val) - Math.log(100)) / (Math.log(8000) - Math.log(100))) * 270 - 135;
+  }
+
+  function renderPresets() {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
+    const names = Object.keys(presets);
+    listContainer.innerHTML = "";
+    if (names.length === 0) {
+      listContainer.innerHTML = "<p style='color:#666; font-size:0.8em; text-align:center;'>No hay presets guardados.</p>";
+      return;
+    }
+    names.forEach(name => {
+      const item = document.createElement("div");
+      item.className = "preset-item";
+      item.innerHTML = `<span>${name}</span>
+        <div class="preset-actions">
+          <button class="btn-icon" onclick="loadEqPreset('${name}')" title="Cargar">✅</button>
+          <button class="btn-icon" onclick="deleteEqPreset('${name}')" title="Eliminar">❌</button>
+        </div>`;
+      listContainer.appendChild(item);
+    });
+  }
+
+  window.deleteEqPreset = function(name) {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
+    delete presets[name];
+    localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets));
+    renderPresets();
+  };
+
+  window.loadEqPreset = function(name) {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
+    const p = presets[name];
+    if (!p) return;
+    
+    document.getElementById("eqcResult").style.display = "block";
+    document.getElementById("eqcTitle").textContent = "Preset: " + name;
+    document.getElementById("eqcText").textContent = "Configuración cargada.";
+    
+    setKnobAngle("knob-low", calcGainAngle(p.low));
+    setKnobAngle("knob-mid", calcGainAngle(p.mid));
+    setKnobAngle("knob-high", calcGainAngle(p.high));
+    setKnobAngle("knob-freq", calcFreqAngle(p.freq));
+    
+    document.getElementById("val-low").textContent = p.low + " dB";
+    document.getElementById("val-mid").textContent = p.mid + " dB";
+    document.getElementById("val-high").textContent = p.high + " dB";
+    document.getElementById("val-freq").textContent = p.freq >= 1000 ? (p.freq/1000).toFixed(1) + " kHz" : p.freq + " Hz";
+
+    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none");
+    document.getElementById("eqStatus").style.display = "none";
+  };
 
   btnSaveEq.addEventListener("click", () => {
     if (document.getElementById("eqcResult").style.display === "none") {
-      return alert("Primero selecciona un instrumento y ajusta las perillas.");
+      return alert("Primero selecciona un instrumento.");
     }
-
-    const name = prompt("Ponle un nombre a este preset de EQ (ej. 'Voz Juan'):");
+    const name = prompt("Nombre del preset:");
     if (!name) return;
-
     const preset = {
       low: angleToGain(getKnobAngle("knob-low")),
       mid: angleToGain(getKnobAngle("knob-mid")),
       high: angleToGain(getKnobAngle("knob-high")),
       freq: angleToFreq(getKnobAngle("knob-freq"))
     };
-
     let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
     presets[name] = preset;
     localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets));
-    alert("Preset de EQ '" + name + "' guardado con éxito.");
+    renderPresets();
   });
 
-  btnLoadEq.addEventListener("click", () => {
-    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
-    const names = Object.keys(presets);
-
-    if (names.length === 0) {
-      return alert("No hay presets de EQ guardados todavía.");
-    }
-
-    const chosen = prompt("Escribe el nombre del preset a cargar:\n\n" + names.join("\n"));
-    if (!chosen || !presets[chosen]) {
-      if (chosen) alert("Preset no encontrado.");
-      return;
-    }
-
-    const p = presets[chosen];
-    const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
-    const calcFreqAngle = (val) => {
-      const minF = 100, maxF = 8000;
-      return ((Math.log(val) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF))) * 270 - 135;
-    };
-
-    // Mostrar el panel de perillas y actualizar
-    document.getElementById("eqcResult").style.display = "block";
-    document.getElementById("eqcTitle").textContent = "Preset: " + chosen;
-    document.getElementById("eqcText").textContent = "Configuración de EQ cargada desde la memoria.";
-
-    setKnobAngle("knob-low", calcGainAngle(p.low));
-    setKnobAngle("knob-mid", calcGainAngle(p.mid));
-    setKnobAngle("knob-high", calcGainAngle(p.high));
-    setKnobAngle("knob-freq", calcFreqAngle(p.freq));
-
-    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none");
-    document.getElementById("eqStatus").style.display = "none";
-    
-    alert("Preset '" + chosen + "' cargado.");
-  });
+  // Iniciar lista
+  renderPresets();
 });
+
+  
