@@ -1238,3 +1238,111 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 });
+
+
+/* ===== ETAPA 12: Asistente Visual de Ecualización ===== */
+document.addEventListener("DOMContentLoaded", function() {
+  const btnListen = document.getElementById("btnListenEq");
+  const statusText = document.getElementById("eqStatus");
+
+  if (!btnListen) return;
+
+  btnListen.addEventListener("click", async function() {
+    // Verificar que haya un instrumento seleccionado
+    const activeBtn = document.querySelector(".eqc-buttons button.active");
+    if (!activeBtn) {
+      alert("Por favor, selecciona un instrumento primero.");
+      return;
+    }
+
+    const instKey = activeBtn.getAttribute("data-inst");
+    const data = EQ_CONSOLA_DATA[instKey];
+
+    try {
+      btnListen.textContent = "⏳ Escuchando...";
+      btnListen.disabled = true;
+      statusText.style.display = "block";
+
+      // Quitar brillos anteriores
+      document.querySelectorAll(".eqc-knob").forEach(k => k.classList.remove("glowing-knob"));
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } });
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const source = ac.createMediaStreamSource(stream);
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+
+      // Escuchar durante 3 segundos
+      let maxLow = 0, maxMid = 0, maxHigh = 0;
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const listenInterval = setInterval(() => {
+        analyser.getByteFrequencyData(dataArray);
+        
+        // Bandas aproximadas: Low (0-10), Mid (11-40), High (41-100)
+        // (Asumiendo sample rate de 44.1kHz, cada bin es ~21Hz)
+        let sumLow = 0, sumMid = 0, sumHigh = 0;
+        for (let i = 0; i < 10; i++) sumLow += dataArray[i];
+        for (let i = 11; i < 40; i++) sumMid += dataArray[i];
+        for (let i = 41; i < 100; i++) sumHigh += dataArray[i];
+        
+        maxLow = Math.max(maxLow, sumLow / 10);
+        maxMid = Math.max(maxMid, sumMid / 29);
+        maxHigh = Math.max(maxHigh, sumHigh / 59);
+      }, 100);
+
+      setTimeout(() => {
+        clearInterval(listenInterval);
+        stream.getTracks().forEach(t => t.stop());
+        ac.close();
+
+        // Calcular ajustes basados en la energía detectada y la configuración ideal
+        let finalLow = data.low;
+        let finalMid = data.mid;
+        let finalHigh = data.high;
+
+        // Si hay demasiada energía en medios (suena nasal/caja), bajar más
+        if (maxMid > 120) finalMid -= 3;
+        // Si hay muy poca energía en altos (suena apagado), subir más
+        if (maxHigh < 40) finalHigh += 3;
+        // Si hay demasiada energía en graves (suena embarrado), bajar más
+        if (maxLow > 150) finalLow -= 3;
+
+        // Limitar a los rangos permitidos (-15 a +15)
+        finalLow = Math.max(-15, Math.min(15, finalLow));
+        finalMid = Math.max(-15, Math.min(15, finalMid));
+        finalHigh = Math.max(-15, Math.min(15, finalHigh));
+
+        // Mover las perillas a las posiciones calculadas
+        const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
+        setKnobAngle("knob-low", calcGainAngle(finalLow));
+        setKnobAngle("knob-mid", calcGainAngle(finalMid));
+        setKnobAngle("knob-high", calcGainAngle(finalHigh));
+        setKnobAngle("knob-freq", ((Math.log(data.freq) - Math.log(100)) / (Math.log(8000) - Math.log(100))) * 270 - 135);
+
+        // Encender el brillo en las perillas que necesitan ajuste
+        if (finalMid !== data.mid) document.getElementById("knob-mid").classList.add("glowing-knob");
+        if (finalHigh !== data.high) document.getElementById("knob-high").classList.add("glowing-knob");
+        if (finalLow !== data.low) document.getElementById("knob-low").classList.add("glowing-knob");
+        
+        // Siempre brilla un poco la de FREQ si el instrumento lo amerita
+        document.getElementById("knob-freq").classList.add("glowing-knob");
+
+        statusText.textContent = "¡Ajuste sugerido! Mueve las perillas físicas a las posiciones iluminadas.";
+        btnListen.textContent = "🎤 Escuchar y Sugerir Ajuste";
+        btnListen.disabled = false;
+
+        // Ocultar el mensaje después de 5 segundos
+        setTimeout(() => { statusText.style.display = "none"; }, 5000);
+
+      }, 3000); // 3 segundos de escucha
+
+    } catch (err) {
+      alert("Error al acceder al micrófono: " + err.message);
+      btnListen.textContent = "🎤 Escuchar y Sugerir Ajuste";
+      btnListen.disabled = false;
+      statusText.style.display = "none";
+    }
+  });
+});

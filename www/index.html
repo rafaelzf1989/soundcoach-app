@@ -642,6 +642,17 @@
     .slider.round { border-radius: 34px; }
     .slider.round:before { border-radius: 50%; }
 
+
+    /* Efecto de luz para las perillas */
+    .glowing-knob {
+      box-shadow: 0 0 15px 5px #4ade80, inset 0 0 10px #4ade80 !important;
+      animation: pulseGlow 1.5s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 10px 2px #4ade80, inset 0 0 5px #4ade80; }
+      to { box-shadow: 0 0 25px 10px #4ade80, inset 0 0 15px #4ade80; }
+    }
+
 </style>
 </head>
 <body>
@@ -776,6 +787,9 @@
       <button data-inst="bajo" type="button">Bajo</button>
       <button data-inst="teclado" type="button">Teclado / Sintetizador</button>
     </div>
+    
+    <button id="btnListenEq" class="primary-btn" style="background: #f59e0b; margin-bottom: 20px;">🎤 Escuchar y Sugerir Ajuste</button>
+    <p id="eqStatus" style="text-align: center; color: #bbb; display: none;">Escuchando el instrumento...</p>
 
     <div id="eqcResult" style="display: none;">
       <h3 id="eqcTitle" style="color: #6cf; margin-top: 20px; text-align: center;">Instrumento</h3>
