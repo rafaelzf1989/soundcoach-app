@@ -1,5 +1,5 @@
 let audioCtx = null, analyser = null, micStream = null, animId = null, rtaActive = false, fbActive = false;
-let genActivo = false, genOsc = null, genGain = null, genPanner = null, genTipo = "sine", genVol = 0.25, genPan = 0, genFreq = 1000;
+let genActivo = false, genSource = null, genGain = null, genPanner = null, genTipo = "sine", genVol = 0.25, genPan = 0, genFreq = 1000;
 let roActive = false, roHolding = false, roAnimId = null, roMicStream = null, roSource = null, roAnalyser = null, roCurrentFreq = 0, roCurrentBand = 0;
 let currentEqData = null;
 
@@ -184,20 +184,46 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnGen = document.getElementById("btnGenToggle");
   btnGen.addEventListener("click", () => {
     if (genActivo) {
-      genActivo = false; if (genOsc) { genOsc.stop(); genOsc.disconnect(); genOsc = null; }
-      btnGen.textContent = "Encender Generador"; btnGen.style.background = "#2a6fdb";
+      genActivo = false; 
+      if (genSource) { 
+        if(genSource.stop) genSource.stop(); 
+        genSource.disconnect(); 
+        genSource = null; 
+      }
+      btnGen.textContent = "Encender Generador"; 
+      btnGen.style.background = "#2a6fdb";
     } else {
       ensureAudioCtx();
-      genOsc = audioCtx.createOscillator(); genGain = audioCtx.createGain(); genPanner = audioCtx.createStereoPanner();
-      genOsc.type = genTipo; genOsc.frequency.value = genFreq; genGain.gain.value = genVol; genPanner.pan.value = genPan;
-      genOsc.connect(genGain).connect(genPanner).connect(audioCtx.destination);
-      genOsc.start(); genActivo = true; btnGen.textContent = "Apagar Generador"; btnGen.style.background = "#f87171";
+      genGain = audioCtx.createGain(); 
+      genPanner = audioCtx.createStereoPanner();
+      genGain.gain.value = genVol; 
+      genPanner.pan.value = genPan;
+      
+      if (genTipo === "sine") {
+        genSource = audioCtx.createOscillator();
+        genSource.type = "sine";
+        genSource.frequency.value = genFreq;
+      } else if (genTipo === "pink") {
+        genSource = audioCtx.createBufferSource();
+        genSource.buffer = createPinkNoise(audioCtx);
+        genSource.loop = true;
+      } else if (genTipo === "white") {
+        genSource = audioCtx.createBufferSource();
+        genSource.buffer = createWhiteNoise(audioCtx);
+        genSource.loop = true;
+      }
+
+      genSource.connect(genGain).connect(genPanner).connect(audioCtx.destination);
+      genSource.start(); 
+      genActivo = true; 
+      btnGen.textContent = "Apagar Generador"; 
+      btnGen.style.background = "#f87171";
     }
   });
   document.querySelectorAll(".preset-freq").forEach(btn => {
-    btn.addEventListener("click", () => { genFreq = parseFloat(btn.dataset.hz); if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); document.getElementById("sliderFreq").value = genFreq; });
+    btn.addEventListener("click", () => { genFreq = parseFloat(btn.dataset.hz); if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); document.getElementById("sliderFreq").value = genFreq; });
   });
-  document.getElementById("sliderFreq").addEventListener("input", function() { genFreq = parseFloat(this.value); if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); });
+  document.getElementById("sliderFreq").addEventListener("input", function() { genFreq = parseFloat(this.value); if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); });
   document.querySelectorAll(".canal-btn").forEach(btn => {
     btn.addEventListener("click", () => { document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado")); btn.classList.add("seleccionado"); genPan = parseFloat(btn.dataset.pan); if (genPanner) genPanner.pan.setTargetAtTime(genPan, audioCtx.currentTime, 0.05); });
   });
