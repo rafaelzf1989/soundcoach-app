@@ -333,3 +333,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   makeDraggable("knob-low"); makeDraggable("knob-mid"); makeDraggable("knob-high"); makeDraggable("knob-freq");
 });
+
+// ==========================================
+// LÓGICA DE MENÚ (Restaurada)
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const fab = document.getElementById("fabMenu");
+  const sideMenu = document.getElementById("sideMenu");
+  const overlay = document.getElementById("menuOverlay");
+  
+  if (fab && sideMenu && overlay) {
+    fab.addEventListener("click", () => {
+      sideMenu.classList.add("open");
+      overlay.classList.add("active");
+    });
+    overlay.addEventListener("click", () => {
+      sideMenu.classList.remove("open");
+      overlay.classList.remove("active");
+    });
+  }
+
+  document.querySelectorAll(".menu-item").forEach(item => {
+    item.addEventListener("click", () => {
+      const target = item.getAttribute("data-target");
+      if (typeof mostrarVista === 'function') {
+         mostrarVista(target);
+      } else {
+         document.querySelectorAll(".vista").forEach(v => v.style.display = "none");
+         const targetVista = document.getElementById("vista" + target);
+         if (targetVista) targetVista.style.display = "flex";
+      }
+      if (sideMenu) sideMenu.classList.remove("open"); 
+      if (overlay) overlay.classList.remove("active");
+      document.querySelectorAll(".menu-item").forEach(i => i.classList.remove("active")); 
+      item.classList.add("active");
+    });
+  });
+});
