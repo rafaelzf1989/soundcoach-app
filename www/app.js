@@ -20,7 +20,7 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Entrena","AntiFb","RingOut","EqConsola"].forEach(function(n){
+  ["Rta","Gen","Entrena","AntiFb","RingOut","EqConsola","Usb"].forEach(function(n){
     var v = document.getElementById("vista"+n);
     if (v) v.classList.toggle("activa", n===nombre);
   });
