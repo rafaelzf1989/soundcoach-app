@@ -732,44 +732,8 @@
 
   <script src="app.js"></script>
   
-  <section id="vistaEntrena" class="vista">
-    <h2>Entrenamiento de oido</h2>
-    <p>Escucha el tono y adivina la banda de frecuencia.</p>
-    <div id="trainerBands">
-      <button data-band="sub" type="button">Sub-graves (20-60 Hz)</button>
-      <button data-band="graves" type="button">Graves (60-250 Hz)</button>
-      <button data-band="medios-bajos" type="button">Medios-bajos (250-800 Hz)</button>
-      <button data-band="medios" type="button">Medios (800 Hz - 2.5 kHz)</button>
-      <button data-band="medios-altos" type="button">Medios-altos (2.5-6 kHz)</button>
-      <button data-band="altos" type="button">Altos (6-16 kHz)</button>
-    </div>
-    <button id="btnPlayTrain" type="button">Reproducir tono</button>
-    <p id="trainerFeedback">Pulsa "Reproducir tono" para empezar.</p>
-    <p id="trainerScore">Aciertos: 0 / 0</p>
-  </section>
-  <section id="vistaAntiFb" class="vista">
-    <h2>Detector de Acople</h2>
-    <p>Escucha el entorno y te indica qué banda bajar en el EQ gráfico de tu Behringer.</p>
-    <button id="btnStartFb" type="button" class="primary-btn">▶ Iniciar Detección</button>
-    <div class="sensitivity-control">
-      <label for="fbSensitivity">Sensibilidad (Umbral): <span id="fbSensValue">-30</span> dB</label>
-      <input type="range" id="fbSensitivity" min="-60" max="-10" value="-30" step="1">
-    </div>
-    <div id="fbDisplay" style="display: none;">
-      <div id="fbAlert" class="fb-alert">Buscando acople...</div>
-      <div id="fbResult">
-        <p>Frecuencia detectada: <strong id="fbFreq">--- Hz</strong></p>
-        <p>Banda en tu consola: <strong id="fbBand">---</strong></p>
-        <p>Acción sugerida: <strong id="fbAction">---</strong></p>
-      </div>
-    </div>
   
   
-  
-
-  
-  
-</section>
   <section id="vistaRingOut" class="vista">
     <h2>Asistente de Ring Out</h2>
     <p>Sube la ganancia del canal hasta que empiece a acoplar. La app te dirá qué banda bajar.</p>
@@ -858,37 +822,40 @@
   <div class="menu-header">Módulos</div>
   <button class="menu-item active" data-target="Rta">Analizador (RTA)</button>
   <button class="menu-item" data-target="Gen">Generador de Tonos</button>
-  <button class="menu-item" data-target="Entrena">Entrenamiento</button>
-  <button class="menu-item" data-target="AntiFb">Anti-Feedback</button>
+  
+  
   <button class="menu-item" data-target="RingOut">Ring Out</button>
   <button class="menu-item" data-target="EqConsola">EQ Consola</button>
-  <button class="menu-item" data-target="Usb">Audio USB</button>
+  
 </nav>
 
 
-  <section id="vistaUsb" class="vista">
-    <h2>Entrada de Audio</h2>
-    <p>Selecciona qué fuente quieres analizar. Si conectas la consola por USB, el sistema la reconocerá automáticamente.</p>
-    
-    <div class="toggle-container">
-      <span class="toggle-label">Micrófono</span>
-      <label class="switch">
-        <input type="checkbox" id="toggleInputSource">
-        <span class="slider round"></span>
-      </label>
-      <span class="toggle-label">Consola USB</span>
-    </div>
-
-    <button id="btnStartUsbRta" class="primary-btn" style="margin-top: 15px;">▶ Iniciar Analizador</button>
-    
-    <div id="usbRtaContainer" style="display: none; margin-top: 20px;">
-      <canvas id="canvasUsbRta" width="400" height="200" style="width: 100%; height: 200px; background: #000; border: 2px solid #2c3038; border-radius: 8px;"></canvas>
-      <p id="usbRtaStatus" style="text-align: center; color: #bbb; margin-top: 10px;">Escuchando...</p>
-    </div>
-  </section>
+  
 
 </body>
 </html>
+  
+  
+
+  
+  
+
+    <h2>Detector de Acople</h2>
+    <p>Escucha el entorno y te indica qué banda bajar en el EQ gráfico de tu Behringer.</p>
+    <button id="btnStartFb" type="button" class="primary-btn">▶ Iniciar Detección</button>
+    <div class="sensitivity-control">
+      <label for="fbSensitivity">Sensibilidad (Umbral): <span id="fbSensValue">-30</span> dB</label>
+      <input type="range" id="fbSensitivity" min="-60" max="-10" value="-30" step="1">
+    </div>
+    <div id="fbDisplay" style="display: none;">
+      <div id="fbAlert" class="fb-alert">Buscando acople...</div>
+      <div id="fbResult">
+        <p>Frecuencia detectada: <strong id="fbFreq">--- Hz</strong></p>
+        <p>Banda en tu consola: <strong id="fbBand">---</strong></p>
+        <p>Acción sugerida: <strong id="fbAction">---</strong></p>
+      </div>
+    </div>
+  
   
   
 
