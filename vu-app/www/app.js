@@ -73,3 +73,9 @@ window.updateVu = function(level) {
     }
   }
 };
+
+// Función para cuando Java detecta que no hay USB
+window.onUsbError = function() {
+  alert("Error: Seleccionaste USB, pero no hay ninguna consola o dispositivo conectado por OTG.");
+  stopAudio();
+};
