@@ -1333,7 +1333,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (finalHigh !== data.high) sugerencias.push("HIGH a " + (finalHigh > 0 ? "+" : "") + finalHigh + " dB");
 
         if (sugerencias.length > 0) {
-          statusText.innerHTML = "<strong>Ajuste sugerido:</strong><br>Mueve " + sugerencias.join(" y ") + ".<br><span style='font-size:0.85em; color:#fbbf24;'>(La aguja ámbar marca tu posición anterior)</span>";
+          statusText.innerHTML = "<strong>Ajuste sugerido:</strong><br>Mueve " + sugerencias.join(" y ") + ".<br><span style='font-size:0.85em; color:#fbbf24;'>(La aguja verde brillante te indica hacia dónde girar)</span>";
         } else {
           statusText.innerHTML = "¡La posición de tus perillas es óptima para este sonido!";
         }
