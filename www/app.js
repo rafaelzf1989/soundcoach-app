@@ -872,25 +872,20 @@ function initEqConsola() {
       if (data) {
         titleEl.textContent = data.title;
         textEl.textContent = data.text;
-        
-        // Convertir valores a ángulos (rango de -135 a 135 grados)
-        // 1. Perillas de Ganancia (-15 a +15)
         const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
-        
-        // 2. Perilla de Frecuencia (100 a 8000 Hz) - Escala logarítmica
-        // Usamos logaritmo para que la distribución visual sea real
         const calcFreqAngle = (val) => {
             const minF = 100, maxF = 8000;
             const p = (Math.log(val) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF));
             return p * 270 - 135;
         };
-
-        setKnobAngle("knob-low", calcGainAngle(data.low));
-        setKnobAngle("knob-mid", calcGainAngle(data.mid));
-        setKnobAngle("knob-high", calcGainAngle(data.high));
-        setKnobAngle("knob-freq", calcFreqAngle(data.freq));
-        
+        document.getElementById("knob-low").style.transform = "rotate(" + calcGainAngle(data.low) + "deg)";
+        document.getElementById("knob-mid").style.transform = "rotate(" + calcGainAngle(data.mid) + "deg)";
+        document.getElementById("knob-high").style.transform = "rotate(" + calcGainAngle(data.high) + "deg)";
+        document.getElementById("knob-freq").style.transform = "rotate(" + calcFreqAngle(data.freq) + "deg)";
+        document.querySelectorAll(".ideal-marker").forEach(m => m.style.display = "none");
+        document.getElementById("eqStatus").style.display = "none";
         resultDiv.style.display = "block";
+    }
       }
     });
   });
@@ -1363,17 +1358,12 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 /* ===== ETAPA 12: Perillas Arrastrables ===== */
-function makeDraggable(knobId, type) {
+function makeDraggable(knobId) {
   const knob = document.getElementById(knobId);
   if (!knob) return;
   let isDragging = false;
-  let currentAngle = 0;
 
-  function startDrag(e) {
-    isDragging = true;
-    document.body.style.userSelect = 'none';
-  }
-
+  function startDrag(e) { isDragging = true; e.preventDefault(); }
   function drag(e) {
     if (!isDragging) return;
     e.preventDefault();
@@ -1382,19 +1372,14 @@ function makeDraggable(knobId, type) {
     const centerY = rect.top + rect.height / 2;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    
     let angle = Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI) + 90;
     if (angle > 180) angle -= 360;
-    angle = Math.max(-135, Math.min(135, angle)); // Limitar de -135 a +135
-    
+    angle = Math.max(-135, Math.min(135, angle));
     knob.style.transform = "rotate(" + angle + "deg)";
-    currentAngle = angle;
+    const ideal = document.getElementById(knobId.replace("knob-", "ideal-"));
+    if (ideal) ideal.style.display = "none";
   }
-
-  function stopDrag() {
-    isDragging = false;
-    document.body.style.userSelect = '';
-  }
+  function stopDrag() { isDragging = false; }
 
   knob.addEventListener('mousedown', startDrag);
   window.addEventListener('mousemove', drag);
@@ -1402,6 +1387,7 @@ function makeDraggable(knobId, type) {
   knob.addEventListener('touchstart', startDrag, {passive: false});
   window.addEventListener('touchmove', drag, {passive: false});
   window.addEventListener('touchend', stopDrag);
+}
 }
 
 document.addEventListener("DOMContentLoaded", function() {
