@@ -25,7 +25,7 @@ jobs:
 
       - name: Instalar dependencias de Capacitor
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "SoundCoach" "com.rafael.soundcoach" --web-dir www
           npx cap add android
 
@@ -43,22 +43,27 @@ jobs:
               with open(p, "w", encoding="utf-8") as f:
                   f.write(t)
 
-          for p in glob.glob("android/**/build.gradle", recursive=True):
-              with open(p, "r", encoding="utf-8") as f:
-                  t = f.read()
-              regla = """
-configurations.all {
-    resolutionStrategy {
-        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
+          root_gradle = "android/build.gradle"
+          try:
+              with open(root_gradle, "r", encoding="utf-8") as f:
+                  rt = f.read()
+              bloque = """
+allprojects {
+    configurations.all {
+        resolutionStrategy {
+            force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
+        }
     }
 }
 """
-              if "resolutionStrategy" not in t:
-                  t = t + "\n" + regla
-                  with open(p, "w", encoding="utf-8") as f:
-                      f.write(t)
+              if "resolutionStrategy" not in rt:
+                  rt = rt + "\n" + bloque
+                  with open(root_gradle, "w", encoding="utf-8") as f:
+                      f.write(rt)
+          except FileNotFoundError:
+              pass
 
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
@@ -83,9 +88,10 @@ configurations.all {
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --console=plain
 
       - name: Subir APK como artefacto
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: soundcoach-apk
