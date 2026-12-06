@@ -20,10 +20,18 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta", "Gen", "RingOut", "EqConsola"].forEach(function(n){
-    var v = document.getElementById("vista"+n);
-    if (v) v.classList.toggle("activa", n===nombre);
-  });
+  // Ocultar TODAS las ventanas de golpe
+  var vistas = document.querySelectorAll(".vista");
+  for (var i = 0; i < vistas.length; i++) {
+    vistas[i].style.display = "none";
+    vistas[i].classList.remove("activa");
+  }
+  // Mostrar solo la que queremos
+  var target = document.getElementById("vista" + nombre);
+  if (target) {
+    target.style.display = "flex";
+    target.classList.add("activa");
+  }
 }
 
 // --- FUNCIONES ANALIZADOR RTA ---
