@@ -405,3 +405,85 @@ document.addEventListener("DOMContentLoaded", () => {
   // DRAG KNOBS
   makeDraggable("knob-low"); makeDraggable("knob-mid"); makeDraggable("knob-high"); makeDraggable("knob-freq");
 });
+
+// ==========================================
+// PRESETS DE EQ CONSOLA
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const btnSaveEq = document.getElementById("btnSaveEqPreset");
+  const btnLoadEq = document.getElementById("btnLoadEqPreset");
+
+  if (!btnSaveEq || !btnLoadEq) return;
+
+  // Función para leer el ángulo de una perilla
+  function getKnobAngle(id) {
+    const tr = document.getElementById(id).style.transform;
+    const m = tr.match(/rotate\(([-\d.]+)deg\)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+
+  // Convertir ángulo a valor (dB o Hz)
+  function angleToGain(angle) { return Math.round(((angle + 135) / 270) * 30 - 15); }
+  function angleToFreq(angle) {
+    const p = (angle + 135) / 270;
+    return Math.round(Math.exp(p * (Math.log(8000) - Math.log(100)) + Math.log(100)));
+  }
+
+  btnSaveEq.addEventListener("click", () => {
+    if (document.getElementById("eqcResult").style.display === "none") {
+      return alert("Primero selecciona un instrumento y ajusta las perillas.");
+    }
+
+    const name = prompt("Ponle un nombre a este preset de EQ (ej. 'Voz Juan'):");
+    if (!name) return;
+
+    const preset = {
+      low: angleToGain(getKnobAngle("knob-low")),
+      mid: angleToGain(getKnobAngle("knob-mid")),
+      high: angleToGain(getKnobAngle("knob-high")),
+      freq: angleToFreq(getKnobAngle("knob-freq"))
+    };
+
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
+    presets[name] = preset;
+    localStorage.setItem("soundcoach_eq_presets", JSON.stringify(presets));
+    alert("Preset de EQ '" + name + "' guardado con éxito.");
+  });
+
+  btnLoadEq.addEventListener("click", () => {
+    let presets = JSON.parse(localStorage.getItem("soundcoach_eq_presets") || "{}");
+    const names = Object.keys(presets);
+
+    if (names.length === 0) {
+      return alert("No hay presets de EQ guardados todavía.");
+    }
+
+    const chosen = prompt("Escribe el nombre del preset a cargar:\n\n" + names.join("\n"));
+    if (!chosen || !presets[chosen]) {
+      if (chosen) alert("Preset no encontrado.");
+      return;
+    }
+
+    const p = presets[chosen];
+    const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
+    const calcFreqAngle = (val) => {
+      const minF = 100, maxF = 8000;
+      return ((Math.log(val) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF))) * 270 - 135;
+    };
+
+    // Mostrar el panel de perillas y actualizar
+    document.getElementById("eqcResult").style.display = "block";
+    document.getElementById("eqcTitle").textContent = "Preset: " + chosen;
+    document.getElementById("eqcText").textContent = "Configuración de EQ cargada desde la memoria.";
+
+    setKnobAngle("knob-low", calcGainAngle(p.low));
+    setKnobAngle("knob-mid", calcGainAngle(p.mid));
+    setKnobAngle("knob-high", calcGainAngle(p.high));
+    setKnobAngle("knob-freq", calcFreqAngle(p.freq));
+
+    document.querySelectorAll(".arc-path").forEach(path => path.style.display = "none");
+    document.getElementById("eqStatus").style.display = "none";
+    
+    alert("Preset '" + chosen + "' cargado.");
+  });
+});
