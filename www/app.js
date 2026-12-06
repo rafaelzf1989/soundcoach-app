@@ -145,6 +145,7 @@ function makeDraggable(knobId) {
     if (tapLength < 300 && tapLength > 0) {
       knob.style.transform = "rotate(0deg)"; updateValueDisplay(0);
       const path = document.getElementById('path-' + knobId.split("-")[1]); if (path) path.style.display = "none";
+      const btnApply = document.getElementById("btn-apply-" + knobId.split("-")[1]); if (btnApply) btnApply.style.display = "none";
       e.preventDefault(); return;
     }
     lastTap = currentTime; isDragging = true; e.preventDefault();
@@ -157,9 +158,8 @@ function makeDraggable(knobId) {
     if (angle > 180) angle -= 360;
     angle = Math.max(-135, Math.min(135, angle));
     knob.style.transform = "rotate(" + angle + "deg)"; updateValueDisplay(angle);
-    const btnApply = document.getElementById("btn-apply-" + knobId.split("-")[1]);
-    if (btnApply) btnApply.style.display = "none";
     const path = document.getElementById('path-' + knobId.split("-")[1]); if (path) path.style.display = "none";
+    const btnApply = document.getElementById("btn-apply-" + knobId.split("-")[1]); if (btnApply) btnApply.style.display = "none";
   }
   function stopDrag() { isDragging = false; }
   knob.addEventListener('mousedown', startDrag); window.addEventListener('mousemove', drag); window.addEventListener('mouseup', stopDrag);
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".eqc-buttons button").forEach(b => b.classList.remove("active")); btn.classList.add("active");
       currentEqData = EQ_CONSOLA_DATA[btn.dataset.inst];
       document.getElementById("eqcTitle").textContent = currentEqData.title; document.getElementById("eqcText").textContent = currentEqData.text;
-      setKnobAngle("knob-low", calcGainAngle(currentEqData.low)); setKnobAngle("knob-mid", calcGainAngle(currentEqData.mid)); setKnobAngle("knob-high", calcGainAngle(currentEqData.high));
+      setKnobAngle("knob-low", calcGainAngle(currentEqData.low)); setKnobAngle("knob-mid", calcGainAngle(currentEqData.mid)); setKnobAngle("knob-high", calcGainAngle(currentEqData.high)); setKnobAngle("knob-freq", calcFreqAngle(currentEqData.freq));
       document.getElementById("val-low").textContent = currentEqData.low + " dB"; document.getElementById("val-mid").textContent = currentEqData.mid + " dB"; document.getElementById("val-high").textContent = currentEqData.high + " dB"; document.getElementById("val-freq").textContent = currentEqData.freq >= 1000 ? (currentEqData.freq/1000).toFixed(1) + " kHz" : currentEqData.freq + " Hz";
       document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none"); document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none"); document.getElementById("eqStatus").style.display = "none"; document.getElementById("eqcResult").style.display = "block";
     });
@@ -230,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnListenEq").addEventListener("click", async () => {
     if (!currentEqData) return alert("Selecciona un instrumento.");
     try {
-      document.getElementById("btnListenEq").textContent = "⏳ Escuchando..."; document.getElementById("eqStatus").style.display = "block"; document.getElementById("eqStatus").textContent = "Analizando..."; document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none");
+      document.getElementById("btnListenEq").textContent = "⏳ Escuchando..."; document.getElementById("eqStatus").style.display = "block"; document.getElementById("eqStatus").textContent = "Analizando..."; document.querySelectorAll(".arc-path").forEach(p => p.style.display = "none"); document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none");
       ensureAudioCtx().resume();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const source = audioCtx.createMediaStreamSource(stream); const an = audioCtx.createAnalyser(); an.fftSize = 2048; source.connect(an);
       const dataArray = new Uint8Array(an.frequencyBinCount); let sumL = 0, sumM = 0, sumH = 0, count = 0;
@@ -249,45 +249,26 @@ document.addEventListener("DOMContentLoaded", () => {
         const aL = getAngle("knob-low"), aM = getAngle("knob-mid"), aH = getAngle("knob-high");
         const vL = Math.round(((aL + 135) / 270) * 30 - 15), vM = Math.round(((aM + 135) / 270) * 30 - 15), vH = Math.round(((aH + 135) / 270) * 30 - 15);
         let sug = [];
-        // Ocultar todos los botones primero
-        document.querySelectorAll(".apply-btn").forEach(b => b.style.display = "none");
-
+        
         if (Math.abs(fL - vL) >= 1) {
           updateArc("low", aL, calcGainAngle(fL));
           sug.push(`LOW: estás en ${vL}dB, mueve a <b>${fL}dB</b>`);
-          const btn = document.getElementById("btn-apply-low");
-          btn.style.display = "flex";
-          btn.onclick = () => {
-            setKnobAngle("knob-low", calcGainAngle(fL));
-            document.getElementById("val-low").textContent = fL + " dB";
-            btn.style.display = "none";
-            document.getElementById("path-low").style.display = "none";
-          };
+          const btn = document.getElementById("btn-apply-low"); btn.style.display = "flex";
+          btn.onclick = () => { setKnobAngle("knob-low", calcGainAngle(fL)); document.getElementById("val-low").textContent = fL + " dB"; btn.style.display = "none"; document.getElementById("path-low").style.display = "none"; };
         }
         if (Math.abs(fM - vM) >= 1) {
           updateArc("mid", aM, calcGainAngle(fM));
           sug.push(`MID: estás en ${vM}dB, mueve a <b>${fM}dB</b>`);
-          const btn = document.getElementById("btn-apply-mid");
-          btn.style.display = "flex";
-          btn.onclick = () => {
-            setKnobAngle("knob-mid", calcGainAngle(fM));
-            document.getElementById("val-mid").textContent = fM + " dB";
-            btn.style.display = "none";
-            document.getElementById("path-mid").style.display = "none";
-          };
+          const btn = document.getElementById("btn-apply-mid"); btn.style.display = "flex";
+          btn.onclick = () => { setKnobAngle("knob-mid", calcGainAngle(fM)); document.getElementById("val-mid").textContent = fM + " dB"; btn.style.display = "none"; document.getElementById("path-mid").style.display = "none"; };
         }
         if (Math.abs(fH - vH) >= 1) {
           updateArc("high", aH, calcGainAngle(fH));
           sug.push(`HIGH: estás en ${vH}dB, mueve a <b>${fH}dB</b>`);
-          const btn = document.getElementById("btn-apply-high");
-          btn.style.display = "flex";
-          btn.onclick = () => {
-            setKnobAngle("knob-high", calcGainAngle(fH));
-            document.getElementById("val-high").textContent = fH + " dB";
-            btn.style.display = "none";
-            document.getElementById("path-high").style.display = "none";
-          };
+          const btn = document.getElementById("btn-apply-high"); btn.style.display = "flex";
+          btn.onclick = () => { setKnobAngle("knob-high", calcGainAngle(fH)); document.getElementById("val-high").textContent = fH + " dB"; btn.style.display = "none"; document.getElementById("path-high").style.display = "none"; };
         }
+
         document.getElementById("eqStatus").innerHTML = sug.length > 0 ? sug.join("<br>") + "<br><span style='color:#4ade80;font-size:0.8em;'>(El arco verde te muestra el camino)</span>" : "¡Posición óptima!";
         document.getElementById("btnListenEq").textContent = "🎤 Escuchar y Sugerir";
       }, 3000);
@@ -332,41 +313,4 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnCloseGuide").addEventListener("click", () => { document.getElementById("guideModal").style.display = "none"; });
 
   makeDraggable("knob-low"); makeDraggable("knob-mid"); makeDraggable("knob-high"); makeDraggable("knob-freq");
-});
-
-// ==========================================
-// LÓGICA DE MENÚ (Restaurada)
-// ==========================================
-document.addEventListener("DOMContentLoaded", () => {
-  const fab = document.getElementById("fabMenu");
-  const sideMenu = document.getElementById("sideMenu");
-  const overlay = document.getElementById("menuOverlay");
-  
-  if (fab && sideMenu && overlay) {
-    fab.addEventListener("click", () => {
-      sideMenu.classList.add("open");
-      overlay.classList.add("active");
-    });
-    overlay.addEventListener("click", () => {
-      sideMenu.classList.remove("open");
-      overlay.classList.remove("active");
-    });
-  }
-
-  document.querySelectorAll(".menu-item").forEach(item => {
-    item.addEventListener("click", () => {
-      const target = item.getAttribute("data-target");
-      if (typeof mostrarVista === 'function') {
-         mostrarVista(target);
-      } else {
-         document.querySelectorAll(".vista").forEach(v => v.style.display = "none");
-         const targetVista = document.getElementById("vista" + target);
-         if (targetVista) targetVista.style.display = "flex";
-      }
-      if (sideMenu) sideMenu.classList.remove("open"); 
-      if (overlay) overlay.classList.remove("active");
-      document.querySelectorAll(".menu-item").forEach(i => i.classList.remove("active")); 
-      item.classList.add("active");
-    });
-  });
 });
