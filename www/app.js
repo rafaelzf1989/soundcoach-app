@@ -885,7 +885,6 @@ function initEqConsola() {
         document.querySelectorAll(".ideal-marker").forEach(m => m.style.display = "none");
         document.getElementById("eqStatus").style.display = "none";
         resultDiv.style.display = "block";
-    }
       }
     });
   });
