@@ -408,6 +408,14 @@
   line-height: 1.4;
 }
 
+.eqc-subcard {
+  background: #24282f;
+  border: 1px solid #3a404a;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
 /* ===== Fin ETAPA 4 estilos ===== */
   </style>
 </head>
@@ -559,8 +567,10 @@
     <div class="eqc-buttons">
       <button data-inst="voz-masc" type="button">Voz Masculina</button>
       <button data-inst="voz-fem" type="button">Voz Femenina</button>
-      <button data-inst="guitarra" type="button">Guitarra Acústica</button>
-      <button data-inst="bombo" type="button">Bombo / Batería</button>
+      <button data-inst="guitarra-acustica" type="button">Guitarra Acústica</button>
+      <button data-inst="guitarra-electrica" type="button">Guitarra Eléctrica</button>
+      <button data-inst="bajo" type="button">Bajo</button>
+      <button data-inst="teclado" type="button">Teclado / Sintetizador</button>
     </div>
 
     <div id="eqcResult" style="display: none;">
@@ -570,8 +580,12 @@
         <p id="eqcLow">---</p>
       </div>
       <div class="eqc-card">
-        <div class="eqc-knob"><strong>MID (Medios)</strong> <span id="eqcMidFreq" class="freq-badge">---</span></div>
+        <div class="eqc-knob"><strong>MID (Ganancia)</strong></div>
         <p id="eqcMid">---</p>
+        <div class="eqc-subcard">
+          <div class="eqc-knob"><strong>FREQ (Selector)</strong> <span id="eqcMidFreq" class="freq-badge">---</span></div>
+          <p id="eqcFreqText">---</p>
+        </div>
       </div>
       <div class="eqc-card">
         <div class="eqc-knob"><strong>HIGH (12 kHz)</strong></div>

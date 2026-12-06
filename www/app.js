@@ -802,31 +802,51 @@ if (document.readyState === "loading") {
 const EQ_CONSOLA_DATA = {
   "voz-masc": {
     title: "Voz Masculina",
-    low: "Corta un poco (aprox. -2 dB) si el sonido es 'embarrado' o capta ruido del escenario.",
+    low: "Corta un poco (-2 dB) si el sonido es 'embarrado' o capta ruido del escenario.",
+    mid: "Corta 3 dB si la voz suena 'hueca'.",
     midFreq: "250 - 400 Hz",
-    mid: "Corta unos 3 dB en esta zona si la voz suena 'hueca'. Si suena nasal, busca los 800 Hz y corta ahí.",
-    high: "Realza ligeramente (+2 dB) para darle claridad y aire a la voz."
+    freqText: "Busca esta zona y corta para quitar el cuerpo indeseado.",
+    high: "Realza ligeramente (+2 dB) para dar claridad y aire."
   },
   "voz-fem": {
     title: "Voz Femenina",
-    low: "Corta casi del todo (-4 a -6 dB) para quitar ruidos de manipulación del micro.",
+    low: "Corta casi del todo (-4 a -6 dB) para quitar ruidos de manipulación.",
+    mid: "Corta en 2 kHz si la voz es muy chillona o penetrante.",
     midFreq: "2 - 3 kHz",
-    mid: "Corta en 2 kHz si la voz es muy chillona o penetrante. Realza en 1 kHz si necesitas más presencia.",
-    high: "Realza (+2 a +3 dB) en 12 kHz para dar ese toque brillante y profesional."
+    freqText: "Centra el selector aquí para domar la agresividad.",
+    high: "Realza (+2 a +3 dB) en 12 kHz para un toque brillante."
   },
-  "guitarra": {
+  "guitarra-acustica": {
     title: "Guitarra Acústica",
-    low: "Corta (-3 dB) en 80 Hz para que no compita con el bombo y el bajo.",
+    low: "Corta (-3 dB) en 80 Hz para no competir con el bajo.",
+    mid: "Corta 3 dB si suena 'acartonada' o nasal.",
     midFreq: "800 Hz - 1.5 kHz",
-    mid: "Si suena 'acartonada' o nasal, busca esta frecuencia con la perilla y corta -3 dB.",
-    high: "Realza (+2 dB) para resaltar el brillo de las cuerdas y la púa."
+    freqText: "Busca esta zona y corta para quitar la caja de cartón.",
+    high: "Realza (+2 dB) para resaltar el brillo de las cuerdas."
   },
-  "bombo": {
-    title: "Bombo / Batería",
-    low: "Realza (+3 a +4 dB) si quieres más pegada y cuerpo en el pecho.",
-    midFreq: "300 - 500 Hz",
-    mid: "Corta fuerte (-4 dB) en esta zona para quitar el sonido a 'caja de cartón'.",
-    high: "Realza (+2 dB) para que el golpe del pedal o la baqueta tenga ataque y definición."
+  "guitarra-electrica": {
+    title: "Guitarra Eléctrica",
+    low: "Corta el exceso de graves (80-120 Hz) para evitar que suene embarrada.",
+    mid: "Corta 2-3 dB para definir la claridad de las notas, sobre todo en ritmos con distorsión.",
+    midFreq: "1 - 2 kHz",
+    freqText: "Aquí está el 'cuerpo' y la presencia de la guitarra.",
+    high: "Añade brillo (+2 dB) para que destaque en la mezcla sin ser hiriente."
+  },
+  "bajo": {
+    title: "Bajo Eléctrico",
+    low: "Realza (+3 dB) en 60-80 Hz para darle pegada y peso al sonido.",
+    mid: "Corta -4 dB en esta zona para quitar el sonido 'nasal' o 'hueco' que embarra la mezcla.",
+    midFreq: "500 Hz - 1.5 kHz",
+    freqText: "Aquí es donde el bajo compite con otros instrumentos.",
+    high: "Añade un toque (+2 dB) para que las notas tengan definición y se entienda la línea."
+  },
+  "teclado": {
+    title: "Teclado / Sintetizador",
+    low: "Corta en 80 Hz si hay muchos sonidos graves (pads o pianos).",
+    mid: "Corta 2-3 dB en esta zona para que los acordes no saturen el medio.",
+    midFreq: "800 Hz - 2 kHz",
+    freqText: "Aquí es donde los teclados suelen sonar 'nasales'.",
+    high: "Añade brillo (+2 dB) para darle aire y claridad a los sintetizadores."
   }
 };
 
@@ -855,8 +875,9 @@ function initEqConsola() {
       if (data) {
         titleEl.textContent = data.title;
         lowEl.textContent = data.low;
-        midFreqEl.textContent = data.midFreq;
         midEl.textContent = data.mid;
+        midFreqEl.textContent = data.midFreq;
+        document.getElementById("eqcFreqText").textContent = data.freqText;
         highEl.textContent = data.high;
         
         resultDiv.style.display = "block";
