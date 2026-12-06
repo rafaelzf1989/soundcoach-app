@@ -543,7 +543,7 @@ function startFbDetection() {
       fbSource.connect(fbAnalyser);
       
       fbActive = true;
-      if (typeof isSpectroFb === "undefined" || !isSpectroFb) document.getElementById("fbDisplay").style.display = "block";
+      document.getElementById("fbDisplay").style.display = "block";
       document.getElementById("btnStartFb").textContent = "⏹ Detener";
       document.getElementById("btnStartFb").style.background = "#f87171";
       
@@ -936,101 +936,3 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 
-/* ===== ETAPA 9: Motor del Espectrograma ===== */
-function getSpectroColor(value) {
-  if (value < 30) return '#000000';  // Negro (silencio)
-  if (value < 80) return '#0000ff';  // Azul (sonido suave)
-  if (value < 140) return '#00ffff'; // Cian (sonido medio)
-  if (value < 200) return '#ffff00'; // Amarillo (sonido fuerte)
-  if (value < 240) return '#ff0000'; // Rojo (muy fuerte)
-  return '#ffffff';                  // Blanco (acople/clipping)
-}
-
-function initSpectro(canvasId) {
-  const c = document.getElementById(canvasId);
-  if (!c) return;
-  c.width = 400;  // Resolucion interna del dibujo
-  c.height = 300;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, c.width, c.height);
-}
-
-function drawSpectroFrame(canvasId, analyser) {
-  const c = document.getElementById(canvasId);
-  if (!c || !analyser) return;
-  const ctx = c.getContext('2d');
-  const w = c.width, h = c.height;
-  
-  // Desplazar la imagen actual 1 pixel a la izquierda para hacer el efecto cascada
-  ctx.drawImage(c, -1, 0);
-
-  const dataArray = new Uint8Array(analyser.frequencyBinCount);
-  analyser.getByteFrequencyData(dataArray);
-
-  // Dibujar la nueva columna de frecuencias a la derecha del lienzo
-  for (let i = 0; i < h; i++) {
-    const index = Math.floor(i * dataArray.length / h);
-    const val = dataArray[index];
-    ctx.fillStyle = getSpectroColor(val);
-    ctx.fillRect(w - 1, h - 1 - i, 1, 1); // Dibuja un pixel de color
-  }
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  initSpectro('canvasSpectroRta');
-  initSpectro('canvasSpectroFb');
-});
-
-
-/* ===== ETAPA 9: Logica de interruptores Espectrograma ===== */
-let isSpectroRta = false;
-let isSpectroFb = false;
-
-document.addEventListener("DOMContentLoaded", function() {
-    const btnRta = document.getElementById("btnToggleRta");
-    if (btnRta) {
-        btnRta.addEventListener("click", function() {
-            isSpectroRta = !isSpectroRta;
-            btnRta.textContent = isSpectroRta ? "Ver Analizador (RTA)" : "Ver Espectrograma";
-            const spectroRta = document.getElementById("canvasSpectroRta");
-            if (spectroRta) spectroRta.style.display = isSpectroRta ? "block" : "none";
-            
-            // Ocultar el canvas original del RTA
-            const rtaCanvas = document.querySelector("#vistaRta canvas:not(.spectro-canvas)");
-            if (rtaCanvas) rtaCanvas.style.display = isSpectroRta ? "none" : "block";
-        });
-    }
-
-    const btnFb = document.getElementById("btnToggleFb");
-    if (btnFb) {
-        btnFb.addEventListener("click", function() {
-            isSpectroFb = !isSpectroFb;
-            btnFb.textContent = isSpectroFb ? "Ver Detección de Texto" : "Ver Espectrograma";
-            const spectroFb = document.getElementById("canvasSpectroFb");
-            if (spectroFb) spectroFb.style.display = isSpectroFb ? "block" : "none";
-            
-            // Ocultar el panel de texto del Anti-Feedback
-            const fbDisplay = document.getElementById("fbDisplay");
-            if (fbDisplay) {
-                if (isSpectroFb) {
-                    fbDisplay.style.display = "none";
-                } else if (typeof fbActive !== 'undefined' && fbActive) {
-                    fbDisplay.style.display = "block";
-                }
-            }
-        });
-    }
-
-    // Bucle de dibujo para el espectrograma (independiente del RTA)
-    function spectroLoop() {
-        if (isSpectroRta && typeof analyser !== 'undefined' && analyser) {
-            drawSpectroFrame("canvasSpectroRta", analyser);
-        }
-        if (isSpectroFb && typeof fbAnalyser !== 'undefined' && fbAnalyser) {
-            drawSpectroFrame("canvasSpectroFb", fbAnalyser);
-        }
-        requestAnimationFrame(spectroLoop);
-    }
-    spectroLoop();
-});
