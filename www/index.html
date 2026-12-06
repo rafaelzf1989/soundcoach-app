@@ -720,68 +720,48 @@
     }
 
 
-    /* Panel Behringer */
+    
+
+
     .behringer-eq {
-      background: #1e1e1e; padding: 20px 15px; border-radius: 8px;
+      background: #1e1e1e; padding: 20px 10px; border-radius: 8px;
       border: 1px solid #333; box-shadow: inset 0 0 15px #000;
-      display: flex; flex-direction: column; gap: 20px; margin: 15px 0;
+      display: flex; flex-direction: row; justify-content: space-between; overflow-x: auto; margin: 15px 0;
     }
-    .knob-row { display: flex; align-items: center; gap: 20px; }
+    .knob-group { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 75px; }
+    .knob-wrapper { position: relative; width: 70px; height: 70px; }
     
-    /* Ensamblaje de la perilla */
-    .knob-container { position: relative; width: 70px; height: 70px; }
-    
-    /* Aro metálico estriado */
+    /* El arco SVG brillante */
+    .luminous-arc { position: absolute; top: -10px; left: -10px; width: 90px; height: 90px; pointer-events: none; z-index: 4; }
+    .arc-path { fill: none; stroke: #4ade80; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 6px #4ade80); display: none; }
+
+    /* Aro estriado de la consola */
     .knob-ticks {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      border-radius: 50%;
-      background: repeating-conic-gradient(from 0deg, #555 0deg 4deg, #222 4deg 8deg);
+      border-radius: 50%; background: repeating-conic-gradient(from 0deg, #666 0deg 2deg, #222 2deg 6deg);
       box-shadow: 0 2px 5px rgba(0,0,0,0.8);
     }
-    /* Marcas de graduación sobre el aro */
-    .knob-ticks::after {
-      content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      border-radius: 50%;
-      background: 
-        radial-gradient(circle, transparent 60%, rgba(255,255,255,0.2) 61%, transparent 63%);
-    }
-
-    /* Tapa de la perilla */
+    
+    /* Tapa azul/celeste de la perilla */
     .knob-cap {
-      position: absolute; top: 5px; left: 5px; width: 60px; height: 60px;
-      border-radius: 50%;
+      position: absolute; top: 6px; left: 6px; width: 58px; height: 58px; border-radius: 50%;
       box-shadow: inset 0 3px 5px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.6), 0 4px 6px rgba(0,0,0,0.7);
-      transition: transform 0.1s;
-      cursor: grab;
-      z-index: 2;
+      transition: transform 0.1s; cursor: grab; z-index: 2;
     }
     .knob-cap:active { cursor: grabbing; }
-    .knob-blue { background: radial-gradient(circle at 50% 30%, #3b82f6, #1e3a8a); }
-    .knob-cyan { background: radial-gradient(circle at 50% 30%, #38bdf8, #1d4ed8); }
-
+    .knob-blue { background: radial-gradient(circle at 50% 30%, #4a90e2, #1e3a8a 80%); }
+    .knob-cyan { background: radial-gradient(circle at 50% 30%, #60a5fa, #1e40af 80%); }
+    
     /* Indicador blanco */
     .knob-indicator {
-      position: absolute; top: 6px; left: 50%; width: 4px; height: 18px;
-      background: #fff; border-radius: 2px; transform: translateX(-50%);
-      box-shadow: 0 0 2px rgba(0,0,0,0.5);
+      position: absolute; top: 6px; left: 50%; width: 3px; height: 18px;
+      background: #fff; border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 2px rgba(0,0,0,0.5);
     }
-
-    /* Aguja Ideal (Verde Brillante) */
-    .ideal-marker {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      border-radius: 50%; z-index: 3; pointer-events: none;
-      display: none; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .ideal-marker::after {
-      content: ""; position: absolute; top: -10px; left: 50%; width: 4px; height: 25px;
-      background: #4ade80; border-radius: 2px; transform: translateX(-50%);
-      box-shadow: 0 0 12px #4ade80, 0 0 20px #4ade80;
-    }
-
-    /* Etiquetas de texto a la derecha */
-    .knob-labels { display: flex; flex-direction: column; color: #aaa; font-family: sans-serif; }
+    
+    /* Etiquetas debajo de las perillas */
+    .knob-labels { display: flex; flex-direction: column; align-items: center; color: #aaa; font-family: sans-serif; }
     .lbl-0 { font-size: 0.7em; margin-bottom: 2px; }
-    .lbl-text { font-size: 0.85em; line-height: 1.1; color: #ccc; margin-bottom: 2px; }
+    .lbl-text { font-size: 0.85em; line-height: 1.1; color: #ccc; margin-bottom: 2px; text-align: center; }
     .lbl-text strong { color: #fff; font-size: 1.1em; }
     .lbl-scale { display: flex; justify-content: space-between; width: 60px; font-size: 0.7em; }
 
@@ -908,7 +888,10 @@
     </div>
   </section>
   <section id="vistaEqConsola" class="vista">
-    <div style="display:flex; justify-content:space-between; align-items:center;"><h2 style="margin:0;">EQ Consola</h2><button id="btnHelpEq" class="help-btn">?</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">EQ Consola</h2>
+      <button id="btnHelpEq" class="help-btn">?</button>
+    </div>
     <p>Selecciona el instrumento o voz para ver cómo ajustar las perillas físicas de tu consola.</p>
     
     <div class="eqc-buttons">
@@ -928,11 +911,11 @@
       
       <div class="behringer-eq">
         <!-- HIGH -->
-        <div class="knob-row">
-          <div class="knob-container">
+        <div class="knob-group">
+          <div class="knob-wrapper">
+            <svg class="luminous-arc" id="arc-high" viewBox="0 0 100 100"><path class="arc-path"></path></svg>
             <div class="knob-ticks"></div>
             <div class="knob-cap knob-blue" id="knob-high"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-high"></div>
           </div>
           <div class="knob-labels">
             <div class="lbl-0">0</div>
@@ -941,11 +924,11 @@
           </div>
         </div>
         <!-- MID -->
-        <div class="knob-row">
-          <div class="knob-container">
+        <div class="knob-group">
+          <div class="knob-wrapper">
+            <svg class="luminous-arc" id="arc-mid" viewBox="0 0 100 100"><path class="arc-path"></path></svg>
             <div class="knob-ticks"></div>
             <div class="knob-cap knob-blue" id="knob-mid"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-mid"></div>
           </div>
           <div class="knob-labels">
             <div class="lbl-0">0</div>
@@ -954,11 +937,11 @@
           </div>
         </div>
         <!-- FREQ -->
-        <div class="knob-row">
-          <div class="knob-container">
+        <div class="knob-group">
+          <div class="knob-wrapper">
+            <svg class="luminous-arc" id="arc-freq" viewBox="0 0 100 100"><path class="arc-path"></path></svg>
             <div class="knob-ticks"></div>
             <div class="knob-cap knob-cyan" id="knob-freq"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-freq"></div>
           </div>
           <div class="knob-labels">
             <div class="lbl-0">800</div>
@@ -967,11 +950,11 @@
           </div>
         </div>
         <!-- LOW -->
-        <div class="knob-row">
-          <div class="knob-container">
+        <div class="knob-group">
+          <div class="knob-wrapper">
+            <svg class="luminous-arc" id="arc-low" viewBox="0 0 100 100"><path class="arc-path"></path></svg>
             <div class="knob-ticks"></div>
             <div class="knob-cap knob-blue" id="knob-low"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-low"></div>
           </div>
           <div class="knob-labels">
             <div class="lbl-0">0</div>
@@ -984,70 +967,7 @@
         <p id="eqcText">Selecciona un instrumento...</p>
       </div>
     </div>
-            <div class="knob-cap knob-blue" id="knob-high"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-high"></div>
-          </div>
-          <div class="knob-labels">
-            <div class="lbl-0">0</div>
-            <div class="lbl-text"><strong>HIGH</strong><br>12 kHz</div>
-            <div class="lbl-scale"><span>-15</span> <span>+15</span></div>
-          </div>
-        </div>
-        <!-- MID -->
-        <div class="knob-row">
-          <div class="knob-container">
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-blue" id="knob-mid"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-mid"></div>
-          </div>
-          <div class="knob-labels">
-            <div class="lbl-0">0</div>
-            <div class="lbl-text"><strong>MID</strong></div>
-            <div class="lbl-scale"><span>-15</span> <span>+15</span></div>
-          </div>
-        </div>
-        <!-- FREQ -->
-        <div class="knob-row">
-          <div class="knob-container">
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-cyan" id="knob-freq"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-freq"></div>
-          </div>
-          <div class="knob-labels">
-            <div class="lbl-0">800</div>
-            <div class="lbl-text"><strong>FREQ</strong><br>Hz</div>
-            <div class="lbl-scale"><span>100</span> <span>8k</span></div>
-          </div>
-        </div>
-        <!-- LOW -->
-        <div class="knob-row">
-          <div class="knob-container">
-            <div class="knob-ticks"></div>
-            <div class="knob-cap knob-blue" id="knob-low"><div class="knob-indicator"></div></div>
-            <div class="ideal-marker" id="ideal-low"></div>
-          </div>
-          <div class="knob-labels">
-            <div class="lbl-0">0</div>
-            <div class="lbl-text"><strong>LOW</strong><br>80 Hz</div>
-            <div class="lbl-scale"><span>-15</span> <span>+15</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="eqc-text-legend"></div>
-    </div>
-  
-    <div id="guideModal" class="guide-modal" style="display:none;">
-      <div class="guide-modal-content">
-        <button id="btnCloseGuide" class="close-btn">&times;</button>
-        <h3>Guía Rápida de Síntomas</h3>
-        
-    <h2>Guia rapida de ecualizacion</h2>
-    <p>Ajusta el sonido segun el sintoma que escuches.</p>
-    <div id="eqGuideList"></div>
-  
-      </div>
-    </div>
-    </section>
+  </section>
 
 <!-- Menu Lateral y Boton Flotante -->
 <button id="fabMenu" class="fab">☰</button>

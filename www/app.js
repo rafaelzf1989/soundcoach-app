@@ -1375,6 +1375,10 @@ function makeDraggable(knobId) {
     if (angle > 180) angle -= 360;
     angle = Math.max(-135, Math.min(135, angle));
     knob.style.transform = "rotate(" + angle + "deg)";
+    // Ocultar arco si movemos manualmente
+    const arcId = "arc-" + knobId.split("-")[1];
+    const path = document.querySelector('#' + arcId + ' .arc-path');
+    if (path) path.style.display = "none";
     const ideal = document.getElementById(knobId.replace("knob-", "ideal-"));
     if (ideal) ideal.style.display = "none";
   }
@@ -1394,3 +1398,24 @@ document.addEventListener("DOMContentLoaded", function() {
   makeDraggable("knob-high", "gain");
   makeDraggable("knob-freq", "freq");
 });
+
+function drawArc(svgId, startAngle, endAngle) {
+  const path = document.querySelector('#' + svgId + ' .arc-path');
+  if (!path) return;
+  if (Math.abs(startAngle - endAngle) < 2) {
+    path.style.display = 'none';
+    return;
+  }
+  const cx = 50, cy = 50, r = 45;
+  const polarToCartesian = (angle) => {
+    const rad = (angle - 90) * Math.PI / 180.0;
+    return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
+  };
+  const start = polarToCartesian(startAngle);
+  const end = polarToCartesian(endAngle);
+  const largeArc = Math.abs(endAngle - startAngle) <= 180 ? "0" : "1";
+  const sweep = endAngle > startAngle ? "1" : "0";
+  const d = ["M", start.x, start.y, "A", r, r, 0, largeArc, sweep, end.x, end.y].join(" ");
+  path.setAttribute('d', d);
+  path.style.display = 'block';
+}
