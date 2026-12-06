@@ -20,7 +20,7 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Guia","Entrena","AntiFb"].forEach(function(n){
+  ["Rta","Gen","Guia","Entrena","AntiFb","RingOut"].forEach(function(n){
     var t = document.getElementById("tab"+n);
     var v = document.getElementById("vista"+n);
     if (t) t.classList.toggle("activa", n===nombre);
@@ -32,6 +32,7 @@ tabGen.addEventListener("click", function(){ mostrarVista("Gen"); });
 document.getElementById("tabGuia").addEventListener("click", function(){ mostrarVista("Guia"); });
 document.getElementById("tabEntrena").addEventListener("click", function(){ mostrarVista("Entrena"); });
 document.getElementById("tabAntiFb").addEventListener("click", function(){ mostrarVista("AntiFb"); });
+document.getElementById("tabRingOut").addEventListener("click", function(){ mostrarVista("RingOut"); });
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -645,4 +646,153 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initAntiFb);
 } else {
   initAntiFb();
+}
+
+/* ===== ETAPA 6: Logica de Ring Out ===== */
+let roActive = false;
+let roHolding = false;
+let roAnimId = null;
+let roMicStream = null;
+let roSource = null;
+let roAnalyser = null;
+let roCurrentFreq = 0;
+let roCurrentBand = 0;
+
+function startRingOut() {
+  if (roActive) return;
+  const ac = ensureAudioCtx();
+  
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } })
+    .then(function(stream) {
+      roMicStream = stream;
+      roSource = ac.createMediaStreamSource(stream);
+      roAnalyser = ac.createAnalyser();
+      roAnalyser.fftSize = 2048;
+      roAnalyser.smoothingTimeConstant = 0.3;
+      roSource.connect(roAnalyser);
+      
+      roActive = true;
+      roHolding = false;
+      document.getElementById("ringOutDisplay").style.display = "block";
+      document.getElementById("btnStartRingOut").textContent = "⏹ Detener";
+      document.getElementById("btnStartRingOut").style.background = "#f87171";
+      document.getElementById("btnRegisterCut").style.display = "none";
+      document.getElementById("roAlert").textContent = "Escuchando acople...";
+      document.getElementById("roAlert").className = "fb-alert";
+      
+      ringOutLoop();
+    })
+    .catch(function(err) {
+      alert("Error al acceder al micrófono: " + err.message);
+    });
+}
+
+function stopRingOut() {
+  roActive = false;
+  roHolding = false;
+  if (roAnimId) cancelAnimationFrame(roAnimId);
+  if (roMicStream) {
+    roMicStream.getTracks().forEach(function(t) { t.stop(); });
+    roMicStream = null;
+  }
+  if (roSource) { roSource.disconnect(); roSource = null; }
+  if (roAnalyser) { roAnalyser.disconnect(); roAnalyser = null; }
+  
+  document.getElementById("ringOutDisplay").style.display = "none";
+  const btn = document.getElementById("btnStartRingOut");
+  btn.textContent = "▶ Iniciar Ring Out";
+  btn.style.background = "#2a6fdb";
+}
+
+function ringOutLoop() {
+  if (!roActive || !roAnalyser) return;
+  
+  // Si ya detectamos un acople y estamos esperando que el usuario registre el corte, nos quedamos congelados
+  if (roHolding) {
+    roAnimId = requestAnimationFrame(ringOutLoop);
+    return; 
+  }
+  
+  const bufferLength = roAnalyser.frequencyBinCount;
+  const dataArray = new Float32Array(bufferLength);
+  roAnalyser.getFloatFrequencyData(dataArray);
+  
+  let maxVal = -Infinity;
+  let maxIndex = -1;
+  for (let i = 0; i < bufferLength; i++) {
+    const freq = i * (roAnalyser.context.sampleRate / 2) / bufferLength;
+    if (freq < 100) continue; 
+    if (dataArray[i] > maxVal) {
+      maxVal = dataArray[i];
+      maxIndex = i;
+    }
+  }
+  
+  if (maxVal > -30 && maxIndex !== -1) {
+    // Acople detectado, congelamos el estado
+    roHolding = true;
+    const freq = maxIndex * (roAnalyser.context.sampleRate / 2) / bufferLength;
+    roCurrentFreq = Math.round(freq);
+    roCurrentBand = getBehringerBand(freq);
+    
+    document.getElementById("roAlert").textContent = "¡Acople detectado!";
+    document.getElementById("roAlert").className = "fb-alert peligro";
+    document.getElementById("roFreq").textContent = formatFreq(roCurrentFreq);
+    document.getElementById("roBand").textContent = formatFreq(roCurrentBand);
+    
+    // Mostrar boton de registrar
+    document.getElementById("btnRegisterCut").style.display = "block";
+  }
+  
+  roAnimId = requestAnimationFrame(ringOutLoop);
+}
+
+function registerCut() {
+  if (!roHolding) return;
+  
+  // Añadir a la lista
+  const list = document.getElementById("roList");
+  const emptyItem = list.querySelector(".empty");
+  if (emptyItem) emptyItem.remove();
+  
+  const li = document.createElement("li");
+  li.innerHTML = "<span>Hz: " + roCurrentFreq + " Hz</span> <span>Banda: " + formatFreq(roCurrentBand) + "</span>";
+  list.appendChild(li);
+  
+  // Resetear estado para el siguiente acople
+  roHolding = false;
+  document.getElementById("btnRegisterCut").style.display = "none";
+  document.getElementById("roAlert").textContent = "Escuchando acople...";
+  document.getElementById("roAlert").className = "fb-alert";
+  document.getElementById("roFreq").textContent = "--- Hz";
+  document.getElementById("roBand").textContent = "---";
+}
+
+function initRingOut() {
+  const list = document.getElementById("roList");
+  if (list && !list.querySelector("li")) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "No hay cortes registrados";
+    list.appendChild(li);
+  }
+  
+  const btnStart = document.getElementById("btnStartRingOut");
+  if (btnStart) {
+    btnStart.addEventListener("click", function() {
+      if (roActive) stopRingOut();
+      else startRingOut();
+    });
+  }
+  
+  const btnReg = document.getElementById("btnRegisterCut");
+  if (btnReg) {
+    btnReg.addEventListener("click", registerCut);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initRingOut);
+} else {
+  initRingOut();
 }
