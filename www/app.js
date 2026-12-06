@@ -802,83 +802,79 @@ if (document.readyState === "loading") {
 const EQ_CONSOLA_DATA = {
   "voz-masc": {
     title: "Voz Masculina",
-    low: "Corta un poco (-2 dB) si el sonido es 'embarrado' o capta ruido del escenario.",
-    mid: "Corta 3 dB si la voz suena 'hueca'.",
-    midFreq: "250 - 400 Hz",
-    freqText: "Busca esta zona y corta para quitar el cuerpo indeseado.",
-    high: "Realza ligeramente (+2 dB) para dar claridad y aire."
+    low: -3, freq: 250, mid: -3, high: 2,
+    text: "LOW: Corta para quitar barro. FREQ: Busca los 250Hz. MID: Corta para quitar el sonido hueco. HIGH: Realza un poco para claridad."
   },
   "voz-fem": {
     title: "Voz Femenina",
-    low: "Corta casi del todo (-4 a -6 dB) para quitar ruidos de manipulación.",
-    mid: "Corta en 2 kHz si la voz es muy chillona o penetrante.",
-    midFreq: "2 - 3 kHz",
-    freqText: "Centra el selector aquí para domar la agresividad.",
-    high: "Realza (+2 a +3 dB) en 12 kHz para un toque brillante."
+    low: -6, freq: 2500, mid: -3, high: 3,
+    text: "LOW: Corta ruidos de manipulación. FREQ: Busca 2.5kHz. MID: Corta si es chillona. HIGH: Realza para dar aire."
   },
   "guitarra-acustica": {
     title: "Guitarra Acústica",
-    low: "Corta (-3 dB) en 80 Hz para no competir con el bajo.",
-    mid: "Corta 3 dB si suena 'acartonada' o nasal.",
-    midFreq: "800 Hz - 1.5 kHz",
-    freqText: "Busca esta zona y corta para quitar la caja de cartón.",
-    high: "Realza (+2 dB) para resaltar el brillo de las cuerdas."
+    low: -3, freq: 1000, mid: -3, high: 2,
+    text: "LOW: Corta para no competir con el bajo. FREQ: Busca 1kHz. MID: Corta el sonido acartonado. HIGH: Brillo para las cuerdas."
   },
   "guitarra-electrica": {
     title: "Guitarra Eléctrica",
-    low: "Corta el exceso de graves (80-120 Hz) para evitar que suene embarrada.",
-    mid: "Corta 2-3 dB para definir la claridad de las notas, sobre todo en ritmos con distorsión.",
-    midFreq: "1 - 2 kHz",
-    freqText: "Aquí está el 'cuerpo' y la presencia de la guitarra.",
-    high: "Añade brillo (+2 dB) para que destaque en la mezcla sin ser hiriente."
+    low: -2, freq: 1500, mid: -2, high: 2,
+    text: "LOW: Evita embarrado. FREQ: Centra en 1.5kHz. MID: Corta para definir notas. HIGH: Brillo para destacar sin herir."
   },
   "bajo": {
     title: "Bajo Eléctrico",
-    low: "Realza (+3 dB) en 60-80 Hz para darle pegada y peso al sonido.",
-    mid: "Corta -4 dB en esta zona para quitar el sonido 'nasal' o 'hueco' que embarra la mezcla.",
-    midFreq: "500 Hz - 1.5 kHz",
-    freqText: "Aquí es donde el bajo compite con otros instrumentos.",
-    high: "Añade un toque (+2 dB) para que las notas tengan definición y se entienda la línea."
+    low: 4, freq: 800, mid: -4, high: 2,
+    text: "LOW: Realza para pegada. FREQ: Busca 800Hz. MID: Corta lo nasal para no tapar la mezcla. HIGH: Definición de la línea."
   },
   "teclado": {
     title: "Teclado / Sintetizador",
-    low: "Corta en 80 Hz si hay muchos sonidos graves (pads o pianos).",
-    mid: "Corta 2-3 dB en esta zona para que los acordes no saturen el medio.",
-    midFreq: "800 Hz - 2 kHz",
-    freqText: "Aquí es donde los teclados suelen sonar 'nasales'.",
-    high: "Añade brillo (+2 dB) para darle aire y claridad a los sintetizadores."
+    low: -2, freq: 1200, mid: -3, high: 2,
+    text: "LOW: Corta si hay pads pesados. FREQ: Centra en 1.2kHz. MID: Corta para no saturar. HIGH: Aire y claridad."
   }
 };
+
+function setKnobAngle(id, angle) {
+  const knob = document.getElementById(id);
+  if (knob) {
+    knob.style.transform = "rotate(" + angle + "deg)";
+  }
+}
 
 function initEqConsola() {
   const botones = document.querySelectorAll(".eqc-buttons button");
   const resultDiv = document.getElementById("eqcResult");
   const titleEl = document.getElementById("eqcTitle");
-  const lowEl = document.getElementById("eqcLow");
-  const midFreqEl = document.getElementById("eqcMidFreq");
-  const midEl = document.getElementById("eqcMid");
-  const highEl = document.getElementById("eqcHigh");
+  const textEl = document.getElementById("eqcText");
 
   if (!botones.length) return;
 
   botones.forEach(function(btn) {
     btn.addEventListener("click", function() {
-      // Quitar clase active de todos
       botones.forEach(function(b) { b.classList.remove("active"); });
-      // Poner active al pulsado
       btn.classList.add("active");
 
-      // Obtener datos
       const key = btn.getAttribute("data-inst");
       const data = EQ_CONSOLA_DATA[key];
 
       if (data) {
         titleEl.textContent = data.title;
-        lowEl.textContent = data.low;
-        midEl.textContent = data.mid;
-        midFreqEl.textContent = data.midFreq;
-        document.getElementById("eqcFreqText").textContent = data.freqText;
-        highEl.textContent = data.high;
+        textEl.textContent = data.text;
+        
+        // Convertir valores a ángulos (rango de -135 a 135 grados)
+        // 1. Perillas de Ganancia (-15 a +15)
+        const calcGainAngle = (val) => ((val + 15) / 30) * 270 - 135;
+        
+        // 2. Perilla de Frecuencia (100 a 8000 Hz) - Escala logarítmica
+        // Usamos logaritmo para que la distribución visual sea real
+        const calcFreqAngle = (val) => {
+            const minF = 100, maxF = 8000;
+            const p = (Math.log(val) - Math.log(minF)) / (Math.log(maxF) - Math.log(minF));
+            return p * 270 - 135;
+        };
+
+        setKnobAngle("knob-low", calcGainAngle(data.low));
+        setKnobAngle("knob-mid", calcGainAngle(data.mid));
+        setKnobAngle("knob-high", calcGainAngle(data.high));
+        setKnobAngle("knob-freq", calcFreqAngle(data.freq));
         
         resultDiv.style.display = "block";
       }
