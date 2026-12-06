@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (genActivo) {
       genActivo = false; 
       if (genSource) { 
-        if(genSource.stop) genSource.stop(); 
+        try { genSource.stop(); } catch(e){}
         genSource.disconnect(); 
         genSource = null; 
       }
@@ -220,14 +220,51 @@ document.addEventListener("DOMContentLoaded", () => {
       btnGen.style.background = "#f87171";
     }
   });
+
+  // BOTONES DE TIPO DE SEÑAL (Tono, Rosa, Blanco)
+  document.querySelectorAll(".opcion-btn[data-tipo]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".opcion-btn[data-tipo]").forEach(b => b.classList.remove("seleccionado"));
+      btn.classList.add("seleccionado");
+      genTipo = btn.dataset.tipo;
+      
+      // Si está encendido, lo reiniciamos para aplicar el cambio inmediatamente
+      if (genActivo) {
+        document.getElementById("btnGenToggle").click();
+        setTimeout(() => document.getElementById("btnGenToggle").click(), 100);
+      }
+    });
+  });
+
   document.querySelectorAll(".preset-freq").forEach(btn => {
-    btn.addEventListener("click", () => { genFreq = parseFloat(btn.dataset.hz); if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); document.getElementById("sliderFreq").value = genFreq; });
+    btn.addEventListener("click", () => { 
+      genFreq = parseFloat(btn.dataset.hz); 
+      if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); 
+      document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); 
+      document.getElementById("sliderFreq").value = genFreq; 
+    });
   });
-  document.getElementById("sliderFreq").addEventListener("input", function() { genFreq = parseFloat(this.value); if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); });
+  
+  document.getElementById("sliderFreq").addEventListener("input", function() { 
+    genFreq = parseFloat(this.value); 
+    if (genSource && genTipo === "sine") genSource.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.05); 
+    document.getElementById("genFreqTexto").textContent = formatFreq(genFreq); 
+  });
+  
   document.querySelectorAll(".canal-btn").forEach(btn => {
-    btn.addEventListener("click", () => { document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado")); btn.classList.add("seleccionado"); genPan = parseFloat(btn.dataset.pan); if (genPanner) genPanner.pan.setTargetAtTime(genPan, audioCtx.currentTime, 0.05); });
+    btn.addEventListener("click", () => { 
+      document.querySelectorAll(".canal-btn").forEach(b => b.classList.remove("seleccionado")); 
+      btn.classList.add("seleccionado"); 
+      genPan = parseFloat(btn.dataset.pan); 
+      if (genPanner) genPanner.pan.setTargetAtTime(genPan, audioCtx.currentTime, 0.05); 
+    });
   });
-  document.getElementById("sliderVol").addEventListener("input", function() { genVol = parseFloat(this.value) / 100; if (genGain) genGain.gain.setTargetAtTime(genVol, audioCtx.currentTime, 0.05); document.getElementById("genVolTexto").textContent = this.value + " %"; });
+  
+  document.getElementById("sliderVol").addEventListener("input", function() { 
+    genVol = parseFloat(this.value) / 100; 
+    if (genGain) genGain.gain.setTargetAtTime(genVol, audioCtx.currentTime, 0.05); 
+    document.getElementById("genVolTexto").textContent = this.value + " %"; 
+  });
 
   // RING OUT
   document.getElementById("btnStartRingOut").addEventListener("click", () => {
