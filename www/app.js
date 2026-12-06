@@ -20,7 +20,7 @@ const alertaFeedback = document.getElementById("alertaFeedback");
 
 // --- CAMBIO DE PESTAÑAS ---
 function mostrarVista(nombre) {
-  ["Rta","Gen","Guia"].forEach(function(n){
+  ["Rta","Gen","Guia","Entrena"].forEach(function(n){
     var t = document.getElementById("tab"+n);
     var v = document.getElementById("vista"+n);
     if (t) t.classList.toggle("activa", n===nombre);
@@ -30,6 +30,7 @@ function mostrarVista(nombre) {
 tabRta.addEventListener("click", function(){ mostrarVista("Rta"); });
 tabGen.addEventListener("click", function(){ mostrarVista("Gen"); });
 document.getElementById("tabGuia").addEventListener("click", function(){ mostrarVista("Guia"); });
+document.getElementById("tabEntrena").addEventListener("click", function(){ mostrarVista("Entrena"); });
 // --- FUNCIONES ANALIZADOR RTA ---
 function detenerAudio() {
   activo = false;
@@ -433,4 +434,71 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", renderEQGuide);
 } else {
   renderEQGuide();
+}
+
+/* ===== ETAPA 3.b: Entrenamiento de oido ===== */
+const TRAINER_BANDS = [
+  { key: "sub",          label: "Sub-graves",   range: [20, 60] },
+  { key: "graves",       label: "Graves",       range: [60, 250] },
+  { key: "medios-bajos", label: "Medios-bajos", range: [250, 800] },
+  { key: "medios",       label: "Medios",       range: [800, 2500] },
+  { key: "medios-altos", label: "Medios-altos", range: [2500, 6000] },
+  { key: "altos",        label: "Altos",        range: [6000, 16000] }
+];
+
+let trainerTarget = null;
+let trainerCorrect = 0;
+let trainerTotal = 0;
+
+function trainerNewRound() {
+  const band = TRAINER_BANDS[Math.floor(Math.random() * TRAINER_BANDS.length)];
+  const lo = band.range[0];
+  const hi = band.range[1];
+  const freq = lo * Math.pow(hi / lo, Math.random());
+  trainerTarget = { band: band, freq: freq };
+  const fb = document.getElementById("trainerFeedback");
+  if (fb) {
+    fb.textContent = "Escucha y elige la banda.";
+    fb.className = "";
+  }
+}
+
+function trainerPlay() {
+  if (!trainerTarget) trainerNewRound();
+  const lo = trainerTarget.band.range[0];
+  const hi = trainerTarget.band.range[1];
+  playSweep(lo, hi, 1.2, 0.22);
+}
+
+function trainerGuess(bandKey) {
+  if (!trainerTarget) return;
+  trainerTotal++;
+  const ok = bandKey === trainerTarget.band.key;
+  if (ok) trainerCorrect++;
+  const fb = document.getElementById("trainerFeedback");
+  fb.textContent = (ok ? "Correcto. Era " : "Era ") + trainerTarget.band.label +
+    " (" + Math.round(trainerTarget.freq) + " Hz).";
+  fb.className = ok ? "ok" : "ko";
+  document.getElementById("trainerScore").textContent =
+    "Aciertos: " + trainerCorrect + " / " + trainerTotal;
+  setTimeout(trainerNewRound, 1500);
+}
+
+function initTrainer() {
+  const btnPlay = document.getElementById("btnPlayTrain");
+  if (btnPlay) btnPlay.addEventListener("click", trainerPlay);
+  const bands = document.getElementById("trainerBands");
+  if (bands) {
+    bands.querySelectorAll("[data-band]").forEach(function(b) {
+      b.addEventListener("click", function() {
+        trainerGuess(b.dataset.band);
+      });
+    });
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initTrainer);
+} else {
+  initTrainer();
 }

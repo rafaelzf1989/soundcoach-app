@@ -165,6 +165,51 @@
   cursor: pointer;
 }
 /* ===== Fin ETAPA 3 estilos ===== */
+
+/* ===== ETAPA 3.b: estilos Entrenamiento ===== */
+#trainerBands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+#trainerBands button {
+  background: #1c1f24;
+  border: 1px solid #2c3038;
+  color: #e6e6e6;
+  padding: 12px 8px;
+  border-radius: 8px;
+  font-size: 0.85em;
+  cursor: pointer;
+  line-height: 1.2;
+}
+#trainerBands button:active { background: #2a6fdb; border-color: #2a6fdb; }
+#btnPlayTrain {
+  background: #2a6fdb;
+  color: #fff;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 1em;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 8px;
+}
+#trainerFeedback {
+  text-align: center;
+  font-weight: 600;
+  margin-top: 12px;
+  min-height: 1.4em;
+}
+#trainerFeedback.ok { color: #4ade80; }
+#trainerFeedback.ko { color: #f87171; }
+#trainerScore {
+  text-align: center;
+  color: #9aa0a6;
+  font-size: 0.9em;
+  margin-top: 4px;
+}
+/* ===== Fin ETAPA 3.b estilos ===== */
   </style>
 </head>
 <body>
@@ -174,6 +219,7 @@
     <button class="tab-btn activa" id="tabRta" type="button">Analizador (RTA)</button>
     <button class="tab-btn" id="tabGen" type="button">Generador de Tonos</button>
     <button class="tab-btn" id="tabGuia" type="button">Guia EQ</button>
+    <button class="tab-btn" id="tabEntrena" type="button">Entrenamiento</button>
   </div>
 
   <!-- VISTA 1: ANALIZADOR RTA -->
@@ -254,6 +300,21 @@
     <h2>Guia rapida de ecualizacion</h2>
     <p>Ajusta el sonido segun el sintoma que escuches.</p>
     <div id="eqGuideList"></div>
+  </section>
+  <section id="vistaEntrena" class="vista">
+    <h2>Entrenamiento de oido</h2>
+    <p>Escucha el tono y adivina la banda de frecuencia.</p>
+    <div id="trainerBands">
+      <button data-band="sub" type="button">Sub-graves (20-60 Hz)</button>
+      <button data-band="graves" type="button">Graves (60-250 Hz)</button>
+      <button data-band="medios-bajos" type="button">Medios-bajos (250-800 Hz)</button>
+      <button data-band="medios" type="button">Medios (800 Hz - 2.5 kHz)</button>
+      <button data-band="medios-altos" type="button">Medios-altos (2.5-6 kHz)</button>
+      <button data-band="altos" type="button">Altos (6-16 kHz)</button>
+    </div>
+    <button id="btnPlayTrain" type="button">Reproducir tono</button>
+    <p id="trainerFeedback">Pulsa "Reproducir tono" para empezar.</p>
+    <p id="trainerScore">Aciertos: 0 / 0</p>
   </section>
 </body>
 </html>
