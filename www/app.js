@@ -410,3 +410,165 @@ function createPinkNoise(ac) {
   }
   return buffer;
 }
+
+// ==========================================
+// SISTEMA DE AYUDA (Manuales y Botones "?")
+// ==========================================
+const HELP_TEXTS = {
+  rta: `
+    <h4 style="color:#fff; margin-bottom:10px;">¿Qué es esta pantalla?</h4>
+    <p>Es como un "radar" que escucha lo que pasa por el micrófono y te muestra los sonidos. Además, te avisa si hay un <b>acople</b> (ese chillido molesto que a veces hace el micrófono).</p>
+    
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Uso Básico (Paso a Paso)</h4>
+    <ol style="margin-left: 20px; margin-bottom: 15px;">
+      <li>Conecta tu consola o usa el micrófono del teléfono.</li>
+      <li>Pulsa el botón azul <b>"Iniciar Micrófono"</b> y acepta el permiso.</li>
+      <li>Habla o pon música. Verás que el gráfico de colores empieza a moverse.</li>
+    </ol>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Escenarios y Soluciones</h4>
+    <p><b>👉 Escenario 1: "El micrófono chilla (acople)"</b><br>
+    Cuando la app marque "¡ACOPLE!" en rojo, mira el número que aparece (ej. 1 kHz). Ve a tu consola, busca la perilla o fader que diga "1k" o "1 kHz" y bájalo un poquito hasta que el chillido desaparezca.</p>
+    
+    <p><b>👉 Escenario 2: "La app dice Acople pero no hay chillido"</b><br>
+    Si salta todo el tiempo con cualquier ruido, baja la <b>Sensibilidad</b> usando la barra deslizante. Así la app solo se alertará con acoples de verdad.</p>
+    
+    <p><b>👉 Escenario 3: "No detecta nada"</b><br>
+    Si el gráfico está quieto, revisa que le hayas dado permiso al micrófono o que el cable de tu consola esté bien conectado.</p>
+  `,
+  gen: `
+    <h4 style="color:#fff; margin-bottom:10px;">¿Qué es esta pantalla?</h4>
+    <p>Es un "generador de sonidos" que sirve para probar tus equipos sin necesidad de tener un músico o cantante presente. Puedes elegir entre 3 tipos de sonidos.</p>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Tipos de Sonido y sus Usos</h4>
+    <ul style="margin-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom:10px;"><b>Tono Puro:</b> Es un pitido constante (como el de la televisión). Sirve para probar si un cable está roto o si un altavoz está funcionando.</li>
+      <li style="margin-bottom:10px;"><b>Ruido Rosa:</b> Suena como una cascada o lluvia suave. Es el sonido ideal para <b>calibrar la acústica de una sala</b>. Se usa junto con el Analizador (RTA) para dejar el sonido plano y bonito.</li>
+      <li><b>Ruido Blanco:</b> Suena como el "siseo" de una radio sin señal. Sirve para probar si los altavoces pequeños (los de los agudos) están funcionando bien.</li>
+    </ul>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Escenarios y Soluciones</h4>
+    <p><b>👉 Escenario 1: "No sé si mi altavoz está roto"</b><br>
+    Pon un Tono Puro, súbele el volumen y envíalo al altavoz. Si suena, está vivo. Si no, es el cable o el altavoz.</p>
+    
+    <p><b>👉 Escenario 2: "La sala suena feo (muy retumbante o muy aguda)"</b><br>
+    Pon Ruido Rosa en los altavoces. Abre el Analizador (RTA) en la app. Mueve las perillas del ecualizador gráfico de tu consola hasta que el gráfico de la app se vea lo más plano posible.</p>
+  `,
+  ringout: `
+    <h4 style="color:#fff; margin-bottom:10px;">¿Qué es esta pantalla?</h4>
+    <p>Es un "cazador de chillidos". Sirve para preparar el escenario antes de que llegue el público. Le enseña a tu consola a aguantar el volumen alto sin que el micrófono empiece a chillar.</p>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Uso Básico (Paso a Paso)</h4>
+    <ol style="margin-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom:5px;">Pulsa <b>"Iniciar Ring Out"</b>. La app empezará a escuchar.</li>
+      <li style="margin-bottom:5px;">Ve a tu consola y <b>sube poco a poco la ganancia (GAIN)</b> del micrófono hasta que empiece a chillar.</li>
+      <li style="margin-bottom:5px;">La app se detendrá y te dirá la frecuencia exacta del chillido (ej. 250 Hz).</li>
+      <li style="margin-bottom:5px;">Pulsa el botón verde <b>"Registrar corte"</b> para apuntarlo en la lista.</li>
+      <li style="margin-bottom:5px;">En tu consola, busca esa frecuencia y bájala un poco.</li>
+      <li>Repite el proceso hasta que ya no puedas subir más la ganancia sin que chille.</li>
+    </ol>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Escenarios y Soluciones</h4>
+    <p><b>👉 Escenario 1: "Quiero guardar los cortes para otro día"</b><br>
+    Si ya hiciste el Ring Out y lograste una buena configuración, puedes usar los botones de "Guardar" y "Cargar" para recuperar esa lista cuando vuelvas al mismo local.</p>
+  `,
+  eqconsola: `
+    <h4 style="color:#fff; margin-bottom:10px;">¿Qué es esta pantalla?</h4>
+    <p>Es un "espejo" de las perillas de ecualización (LOW, MID, FREQ, HIGH) de tu consola Behringer. Sirve para que la app te diga cómo deberías mover las perillas reales para que el instrumento o la voz suene mejor.</p>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Uso Básico (Paso a Paso)</h4>
+    <ol style="margin-left: 20px; margin-bottom: 15px;">
+      <li style="margin-bottom:5px;">Elige el instrumento o voz (ej. "Voz Masculina").</li>
+      <li style="margin-bottom:5px;">Gira las perillas virtuales en la pantalla hasta que queden <b>igual</b> a como las tienes físicamente en tu consola.</li>
+      <li style="margin-bottom:5px;">Pulsa <b>"Escuchar y Sugerir"</b> y deja que la app grabe el sonido por unos segundos.</li>
+      <li>Aparecerá un texto con el ajuste ideal. Si ves un botón verde (⏩), púlsalo y la perilla virtual se moverá a dónde deberías ponerla.</li>
+    </ol>
+
+    <h4 style="color:#fff; margin-top:15px; margin-bottom:10px;">Escenarios y Soluciones</h4>
+    <p><b>👉 Escenario 1: "Una voz suena como si estuviera dentro de una caja de cartón"</b><br>
+    Selecciona Voz Masculina o Femenina, pon las perillas como en tu consola, y dale a Escuchar. La app seguramente te dirá que bajes los medios (MID) y subas los agudos (HIGH).</p>
+  `,
+  ayuda: `
+    <h4 style="color:#fff; margin-bottom:10px;">📖 Manual General de SoundCoach</h4>
+    <p>Bienvenido al manual completo. Aquí tienes todos los consejos de la aplicación reunidos para que puedas consultarlos cuando quieras.</p>
+    <hr style="border:0; border-top:1px solid #333; margin:20px 0;">
+    
+    <h4 style="color:#6cf; margin-bottom:10px;">1. Analizador y Feedback</h4>
+    <p>Es tu radar. <b>Úsalo para:</b></p>
+    <ul style="margin-left:20px; margin-bottom:20px;">
+      <li>Ver qué frecuencias están sonando.</li>
+      <li>Detectar acoples antes de que sean molestos para el público.</li>
+      <li>Cuando veas "¡ACOPLE!", baja la banda indicada en el ecualizador de tu consola.</li>
+    </ul>
+
+    <h4 style="color:#6cf; margin-bottom:10px;">2. Generador de Tonos</h4>
+    <p>Es tu músico de pruebas. <b>Úsalo para:</b></p>
+    <ul style="margin-left:20px; margin-bottom:20px;">
+      <li><b>Tono Puro:</b> Probar cables y altavoces (si suena, está vivo).</li>
+      <li><b>Ruido Rosa:</b> Calibrar la sala. Ponlo en los altavoces y usa el RTA para ecualizar la consola hasta que el gráfico se vea plano.</li>
+      <li><b>Ruido Blanco:</b> Probar los altavoces de agudos (tweeters).</li>
+    </ul>
+
+    <h4 style="color:#6cf; margin-bottom:10px;">3. Ring Out</h4>
+    <p>Es tu cazador de chillidos. <b>Úsalo para:</b></p>
+    <ul style="margin-left:20px; margin-bottom:20px;">
+      <li>Subir la ganancia de un micrófono y detectar qué frecuencia chilla primero.</li>
+      <li>Registrar esos cortes en una lista y aplicarlos en tu consola.</li>
+      <li>Guardar la lista para el mismo local en el futuro.</li>
+    </ul>
+
+    <h4 style="color:#6cf; margin-bottom:10px;">4. EQ Consola</h4>
+    <p>Es tu guía de ecualización. <b>Úsalo para:</b></p>
+    <ul style="margin-left:20px; margin-bottom:20px;">
+      <li>Imitar la posición de tus perillas físicas en el teléfono.</li>
+      <li>Escuchar el sonido y recibir una sugerencia automática de movimiento.</li>
+      <li>Guardar la configuración como "Preset" para una voz o instrumento en específico.</li>
+    </ul>
+
+    <h4 style="color:#6cf; margin-bottom:10px;">Consejos Generales</h4>
+    <p>• Si la app se vuelve loca o marca falsas alertas, baja la <b>Sensibilidad</b> en el Analizador.<br>
+    • Si cambias algo en la consola, recuerda que debes volver a mover las perillas virtuales en la app para que coincidan.<br>
+    • Borra la caché de la app si no ves los cambios después de actualizar.</p>
+  `
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  const helpModal = document.getElementById("helpModal");
+  const helpTitle = document.getElementById("helpTitle");
+  const helpContent = document.getElementById("helpContent");
+  const btnCloseHelp = document.getElementById("btnCloseHelp");
+
+  // Botones "?" de cada ventana
+  document.querySelectorAll(".help-btn[data-help]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-help");
+      const titles = { rta: "Analizador y Feedback", gen: "Generador de Tonos", ringout: "Ring Out", eqconsola: "EQ Consola" };
+      helpTitle.textContent = titles[key];
+      helpContent.innerHTML = HELP_TEXTS[key];
+      helpModal.style.display = "flex";
+    });
+  });
+
+  // Pestaña de "Manual de Usuario" en el menú lateral
+  const menuAyuda = document.querySelector('.menu-item[data-target="Ayuda"]');
+  if (menuAyuda) {
+    menuAyuda.addEventListener("click", (e) => {
+      e.preventDefault(); // Evitar que intente buscar una ventana llamada "Ayuda"
+      helpTitle.textContent = "Manual de Usuario General";
+      helpContent.innerHTML = HELP_TEXTS.ayuda;
+      helpModal.style.display = "flex";
+      
+      // Cerrar el menú lateral
+      document.getElementById("sideMenu").classList.remove("open");
+      document.getElementById("menuOverlay").classList.remove("active");
+    });
+  }
+
+  // Cerrar el modal
+  if (btnCloseHelp) {
+    btnCloseHelp.addEventListener("click", () => { helpModal.style.display = "none"; });
+  }
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) helpModal.style.display = "none";
+  });
+});
