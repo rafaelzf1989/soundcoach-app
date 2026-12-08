@@ -143,9 +143,46 @@
       font-size: 0.85em; color: #a7f3d0; border-radius: 4px;
     }
 
+
+    .spl-filter { background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .spl-filter.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
 </style>
 </head>
 <body>
+  
+  <div class="vista" id="vistaMedidorSala">
+    <h2>Medidor de Sala</h2>
+    
+    <div class="card" style="text-align: center;">
+      <span class="label">Nivel de Presión Sonora (SPL)</span>
+      <div style="display: flex; justify-content: center; align-items: baseline; gap: 5px;">
+        <div style="font-size: 4em; font-weight: bold; color: #4ade80; line-height: 1;" id="splValor">--</div>
+        <div style="font-size: 1.2em; color: #94a3b8;">dB</div>
+      </div>
+      
+      <div style="display: flex; justify-content: center; gap: 10px; margin: 15px 0;">
+        <button class="opcion-btn spl-filter" data-filter="A" style="padding: 10px 20px;">A</button>
+        <button class="opcion-btn spl-filter active" data-filter="C" style="padding: 10px 20px;">C</button>
+        <button class="opcion-btn spl-filter" data-filter="Z" style="padding: 10px 20px;">Z</button>
+      </div>
+      
+      <button id="btnStartSpl" class="btn-primary">Iniciar Medición SPL</button>
+      <p style="font-size: 0.8em; color: #666; margin-top: 10px;">Usa A para voces/salas, C para música fuerte.</p>
+    </div>
+    
+    <div class="card" style="text-align: center; margin-top: 20px;">
+      <h3>Tiempo de Reverberación (RT60)</h3>
+      <p style="font-size: 0.9em; color: #aaa; margin-bottom: 15px;">Pulsa el botón y da una palmada fuerte cerca del teléfono.</p>
+      
+      <div style="font-size: 2.5em; font-weight: bold; color: #6cf; line-height: 1;" id="rt60Valor">--</div>
+      <div style="font-size: 1em; color: #94a3b8; margin-bottom: 15px;">segundos</div>
+      
+      <button id="btnStartRT60" class="btn-primary" style="background: #f59e0b;">Medir RT60 (Palmada)</button>
+      <p id="rt60Status" style="margin-top: 10px; color: #fbbf24; display: none; font-weight: bold;">Escuchando palmada...</p>
+    </div>
+  </div>
+
   <button id="fabMenu" class="fab">☰</button>
   <div id="menuOverlay" class="menu-overlay"></div>
   <nav id="sideMenu" class="side-menu">
@@ -154,6 +191,7 @@
     <button class="menu-item" data-target="Gen">Generador de Tonos</button>
     <button class="menu-item" data-target="RingOut">Ring Out</button>
     <button class="menu-item" data-target="EqConsola">EQ Consola</button>
+    <button class="menu-item" data-target="MedidorSala">Medidor de Sala</button>
     <button class="menu-item" data-target="Ayuda">📖 Manual de Usuario</button>
   </nav>
 
