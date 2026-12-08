@@ -745,10 +745,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!isFinite(db) || db < -100) db = -100;
 
     if (rt60State === "calibrating") {
-      rt60Floor = db > rt60Floor ? db : (rt60Floor * 0.9 + db * 0.1); // Promedio
+      // Tomamos el nivel máximo de ruido de fondo durante la calibración
+      if (db > rt60Floor) rt60Floor = db;
     } else if (rt60State === "waiting") {
-      // Si el sonido supera el ruido de fondo por 15 dB, es una palmada
-      if (db > rt60Floor + 15) {
+      // La palmada debe superar el ruido de fondo Y tener un volumen mínimo (ej. -35 dB)
+      const umbralPalmada = Math.max(-35, rt60Floor + 15); 
+      
+      if (db > umbralPalmada) {
         rt60State = "decaying";
         rt60PeakLevel = db;
         rt60PeakTime = Date.now();
