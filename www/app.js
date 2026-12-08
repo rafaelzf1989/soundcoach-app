@@ -572,3 +572,94 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target === helpModal) helpModal.style.display = "none";
   });
 });
+
+// ==========================================
+// ETAPA 14: Medidor de Sala (SPL y RT60)
+// ==========================================
+let splActive = false;
+let splStream = null;
+let splAnalyser = null;
+let splAnimId = null;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnSpl = document.getElementById("btnStartSpl");
+  const splValor = document.getElementById("splValor");
+  const filterBtns = document.querySelectorAll(".spl-filter");
+
+  if (!btnSpl) return;
+
+  // Cambiar filtros A, C, Z (solo visual por ahora)
+  filterBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      filterBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  btnSpl.addEventListener("click", async () => {
+    if (splActive) {
+      // Detener
+      splActive = false;
+      if (splAnimId) cancelAnimationFrame(splAnimId);
+      if (splStream) { splStream.getTracks().forEach(t => t.stop()); splStream = null; }
+      if (splAnalyser) { splAnalyser.disconnect(); splAnalyser = null; }
+      
+      btnSpl.textContent = "Iniciar Medición SPL";
+      btnSpl.style.background = "var(--primary)";
+      splValor.textContent = "--";
+    } else {
+      // Iniciar
+      try {
+        const ac = ensureAudioCtx();
+        splStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } });
+        const source = ac.createMediaStreamSource(splStream);
+        splAnalyser = ac.createAnalyser();
+        splAnalyser.fftSize = 2048;
+        source.connect(splAnalyser);
+
+        splActive = true;
+        btnSpl.textContent = "Detener Medición";
+        btnSpl.style.background = "#f87171";
+        
+        updateSpl();
+      } catch (err) {
+        alert("Error al acceder al micrófono: " + err.message);
+      }
+    }
+  });
+
+  function updateSpl() {
+    if (!splActive || !splAnalyser) return;
+
+    const bufferLength = splAnalyser.frequencyBinCount;
+    const dataArray = new Float32Array(bufferLength);
+    splAnalyser.getFloatTimeDomainData(dataArray);
+
+    // Calcular el RMS (Root Mean Square) para obtener el nivel promedio
+    let sum = 0;
+    for (let i = 0; i < bufferLength; i++) {
+      sum += dataArray[i] * dataArray[i];
+    }
+    const rms = Math.sqrt(sum / bufferLength);
+    
+    // Convertir a dB (escala relativa al máximo digital 1.0)
+    let db = 20 * Math.log10(rms);
+    
+    // El dB digital está en negativo (ej. -80 a 0). 
+    // Le sumamos un offset para simular un medidor SPL real (ej. 30 a 110 dB).
+    let spl = db + 90; 
+    
+    // Si el micro está en silencio absoluto, forzamos un mínimo
+    if (spl < 30) spl = 30; 
+
+    // Mostrar en pantalla
+    splValor.textContent = Math.round(spl);
+    
+    // Cambiar color según el nivel (verde, amarillo, rojo)
+    if (spl > 95) splValor.style.color = "#f87171"; // Muy fuerte
+    else if (spl > 80) splValor.style.color = "#fbbf24"; // Fuerte
+    else splValor.style.color = "#4ade80"; // Normal
+
+    splAnimId = requestAnimationFrame(updateSpl);
+  }
+});
