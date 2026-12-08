@@ -542,7 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".help-btn[data-help]").forEach(btn => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-help");
-      const titles = { rta: "Analizador y Feedback", gen: "Generador de Tonos", ringout: "Ring Out", eqconsola: "EQ Consola" };
+      const titles = { rta: "📖 Ayuda: Analizador y Feedback", gen: "📖 Ayuda: Generador de Tonos", ringout: "📖 Ayuda: Ring Out", eqconsola: "📖 Ayuda: EQ Consola", medidorsala: "📖 Ayuda: Medidor de Sala" };
       helpTitle.textContent = titles[key];
       helpContent.innerHTML = HELP_TEXTS[key];
       helpModal.style.display = "flex";
@@ -783,3 +783,81 @@ document.addEventListener("DOMContentLoaded", () => {
     rt60AnimId = requestAnimationFrame(rt60Loop);
   }
 });
+
+
+// ==========================================
+
+// ==========================================
+// AYUDA DEL MEDIDOR DE SALA
+// ==========================================
+if (typeof HELP_TEXTS !== 'undefined') {
+  HELP_TEXTS.medidorsala = `
+    <p style="color:#94a3b8; margin-bottom:15px; font-size:0.9em;">Toca cualquier situación para desplegar los pasos exactos que debes seguir.</p>
+
+    <details>
+      <summary>🔊 1. Medir el volumen del local (SPL)</summary>
+      <p>Sirve para saber si la música está demasiado alta y puede dañar los oídos del público.</p>
+      <ol>
+        <li>Pulsa el botón azul <b>"Iniciar Medición SPL"</b>.</li>
+        <li>Pon la música o habla como lo harías normalmente en el evento.</li>
+        <li>Mira el número verde gigante. Si está por debajo de 80 dB es cómodo. Si pasa de 95 dB, el público puede tener dolor de oídos.</li>
+        <li>Usa el selector de filtros: <b>A</b> para voces/conferencias, <b>C</b> para música fuerte (rock, electrónica) y <b>Z</b> para medir todo sin filtros.</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>👏 2. Medir el eco de la sala (RT60)</summary>
+      <p>Sirve para saber si la sala retumba mucho (mala para el rock) o si es seca (ideal para voces).</p>
+      <ol>
+        <li>Pulsa el botón naranja <b>"Medir RT60 (Palmada)"</b>.</li>
+        <li>Espera 2 segundos en silencio (la app calibrará el ruido de fondo).</li>
+        <li>Cuando la app diga "¡DA UNA PALMADA!", da una palmada fuerte y seca cerca del teléfono.</li>
+        <li>Espera el resultado:
+          <br>• Menos de 0.6 segundos: Sala seca (perfecta para estudio o conferencia).
+          <br>• Entre 0.6 y 1.2 segundos: Sala normal (buena para música en general).
+          <br>• Más de 1.2 segundos: Sala ecoica (el sonido se embarra, necesitas cortinas o paneles).
+        </li>
+      </ol>
+      <span class="tip">💡 Truco: Si el número sale en rojo, la sala tiene demasiado eco.</span>
+    </details>
+
+    <details>
+      <summary>🔇 3. La app no detecta mi palmada</summary>
+      <ol>
+        <li>Asegúrate de estar en un lugar relativamente silencioso antes de dar la palmada.</li>
+        <li>Da la palmada más fuerte y más cerca del micrófono del teléfono.</li>
+        <li>Si estás en un lugar con música a todo volumen, la app no podrá distinguir la palmada del ruido de fondo. Haz esta prueba antes de que empiece el evento.</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>📉 4. El número SPL no se mueve o sale "--"</summary>
+      <ol>
+        <li>Verifica que hayas pulsado el botón de "Iniciar Medición SPL" (debe decir "Detener Medición").</li>
+        <li>Revisa que le hayas dado permiso al micrófono.</li>
+        <li>Habla fuerte o sopla cerca del micrófono para probar.</li>
+      </ol>
+    </details>
+  `;
+
+  // Insertar el nuevo módulo en el Manual General
+  if (HELP_TEXTS.ayuda) {
+    HELP_TEXTS.ayuda = HELP_TEXTS.ayuda.replace(
+      `<details>
+      <summary>🛠️ CONSEJOS GENERALES DE USO</summary>`, 
+      `<details>
+      <summary>📊 MEDIDOR DE SALA</summary>
+      <p><b>Qué hace:</b> Mide el volumen (SPL) y el tiempo de eco (RT60) de la sala.</p>
+      <p><b>Situaciones comunes:</b></p>
+      <ul>
+        <li><b>Medir volumen:</b> Pulsa "Iniciar SPL". Si pasa de 100 dB, estás en zona de riesgo.</li>
+        <li><b>Medir eco:</b> Pulsa "Medir RT60" y da una palmada. Si el número supera 1.2 seg, la sala retumba mucho.</li>
+      </ul>
+      <span class="tip">💡 Para detalles completos, entra a este módulo y pulsa el botón "?" arriba a la derecha.</span>
+    </details>
+
+    <details>
+      <summary>🛠️ CONSEJOS GENERALES DE USO</summary>`
+    );
+  }
+}
