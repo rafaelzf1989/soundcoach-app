@@ -663,3 +663,120 @@ document.addEventListener("DOMContentLoaded", () => {
     splAnimId = requestAnimationFrame(updateSpl);
   }
 });
+
+// ==========================================
+// ETAPA 14 - PASO 3: Lógica del RT60 (Palmada)
+// ==========================================
+let rt60Active = false;
+let rt60State = "idle"; // idle, waiting, decaying
+let rt60Stream = null;
+let rt60Analyser = null;
+let rt60AnimId = null;
+let rt60PeakLevel = -100;
+let rt60PeakTime = 0;
+let rt60Floor = -100;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnRT60 = document.getElementById("btnStartRT60");
+  const rt60Valor = document.getElementById("rt60Valor");
+  const rt60Status = document.getElementById("rt60Status");
+
+  if (!btnRT60) return;
+
+  btnRT60.addEventListener("click", async () => {
+    if (rt60Active) {
+      stopRT60();
+      return;
+    }
+
+    try {
+      const ac = ensureAudioCtx();
+      rt60Stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } });
+      const source = ac.createMediaStreamSource(rt60Stream);
+      rt60Analyser = ac.createAnalyser();
+      rt60Analyser.fftSize = 2048;
+      source.connect(rt60Analyser);
+
+      rt60Active = true;
+      rt60State = "calibrating";
+      rt60Valor.textContent = "--";
+      rt60Valor.style.color = "#6cf";
+      btnRT60.textContent = "Detener Medición";
+      btnRT60.style.background = "#f87171";
+      rt60Status.textContent = "Calibrando ruido de fondo... espera 2 segundos";
+      rt60Status.style.display = "block";
+
+      setTimeout(() => {
+        if (!rt60Active) return;
+        rt60State = "waiting";
+        rt60Status.textContent = "¡DA UNA PALMADA FUERTE AHORA!";
+        rt60Status.style.color = "#fbbf24";
+        rt60Loop();
+      }, 2000);
+
+    } catch (err) {
+      alert("Error al acceder al micrófono: " + err.message);
+    }
+  });
+
+  function stopRT60() {
+    rt60Active = false;
+    if (rt60AnimId) cancelAnimationFrame(rt60AnimId);
+    if (rt60Stream) { rt60Stream.getTracks().forEach(t => t.stop()); rt60Stream = null; }
+    if (rt60Analyser) { rt60Analyser.disconnect(); rt60Analyser = null; }
+    
+    btnRT60.textContent = "Medir RT60 (Palmada)";
+    btnRT60.style.background = "#f59e0b";
+    rt60Status.style.display = "none";
+    rt60Status.style.color = "#fbbf24";
+  }
+
+  function rt60Loop() {
+    if (!rt60Active || !rt60Analyser) return;
+
+    const bufferLength = rt60Analyser.frequencyBinCount;
+    const dataArray = new Float32Array(bufferLength);
+    rt60Analyser.getFloatTimeDomainData(dataArray);
+
+    let sum = 0;
+    for (let i = 0; i < bufferLength; i++) sum += dataArray[i] * dataArray[i];
+    const rms = Math.sqrt(sum / bufferLength);
+    let db = 20 * Math.log10(rms);
+    if (!isFinite(db) || db < -100) db = -100;
+
+    if (rt60State === "calibrating") {
+      rt60Floor = db > rt60Floor ? db : (rt60Floor * 0.9 + db * 0.1); // Promedio
+    } else if (rt60State === "waiting") {
+      // Si el sonido supera el ruido de fondo por 15 dB, es una palmada
+      if (db > rt60Floor + 15) {
+        rt60State = "decaying";
+        rt60PeakLevel = db;
+        rt60PeakTime = Date.now();
+        rt60Status.textContent = "¡Palmada detectada! Midiendo eco...";
+        rt60Status.style.color = "#4ade80";
+      }
+    } else if (rt60State === "decaying") {
+      // Cuando el sonido baja 20 dB desde el pico, calculamos el tiempo
+      if (db < rt60PeakLevel - 20) {
+        const decayTime = (Date.now() - rt60PeakTime) / 1000;
+        const rt60Estimate = decayTime * 3; // Multiplicamos por 3 para estimar el RT60 total
+
+        rt60Valor.textContent = rt60Estimate.toFixed(2);
+        rt60Valor.style.color = rt60Estimate > 1.5 ? "#f87171" : (rt60Estimate > 0.8 ? "#fbbf24" : "#4ade80");
+        rt60Status.textContent = "Medición completada.";
+        
+        setTimeout(stopRT60, 3000); // Detener después de 3 segundos
+        return;
+      }
+      
+      // Si pasan más de 6 segundos y no baja, abortamos
+      if (Date.now() - rt60PeakTime > 6000) {
+        rt60Status.textContent = "No se detectó caída. Intenta en un lugar más silencioso.";
+        setTimeout(stopRT60, 3000);
+        return;
+      }
+    }
+
+    rt60AnimId = requestAnimationFrame(rt60Loop);
+  }
+});
