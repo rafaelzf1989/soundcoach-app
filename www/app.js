@@ -67,17 +67,49 @@ function drawRta() {
 }
 function detectFbLoop() {
   if (!fbActive || !analyser) return;
-  const bufferLength = analyser.frequencyBinCount; const dataArray = new Float32Array(bufferLength);
+  const bufferLength = analyser.frequencyBinCount; 
+  const dataArray = new Float32Array(bufferLength);
   analyser.getFloatFrequencyData(dataArray);
+  
   let maxVal = -Infinity, maxIndex = -1;
-  for (let i = 0; i < bufferLength; i++) { const freq = i * (analyser.context.sampleRate / 2) / bufferLength; if (freq < 100) continue; if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; } }
-  const umbral = parseFloat(document.getElementById("fbSensitivity").value);
-  if (maxVal > umbral && maxIndex !== -1) {
-    const freq = maxIndex * (analyser.context.sampleRate / 2) / bufferLength; const banda = getBehringerBand(freq);
-    document.getElementById("alertaFeedback").textContent = "¡ACOPLE!"; document.getElementById("alertaFeedback").className = "fb-alert peligro";
-    document.getElementById("fbFreq").textContent = formatFreq(Math.round(freq)); document.getElementById("fbBand").textContent = formatFreq(banda);
+  let sumVal = 0, countVal = 0;
+
+  for (let i = 0; i < bufferLength; i++) { 
+    const freq = i * (analyser.context.sampleRate / 2) / bufferLength; 
+    if (freq < 100) continue; // Ignorar ruidos muy graves
+    
+    // Buscar el pico máximo
+    if (dataArray[i] > maxVal) { 
+      maxVal = dataArray[i]; 
+      maxIndex = i; 
+    }
+    
+    // Sumar para calcular el promedio
+    if (dataArray[i] > -80) { // Ignorar silencios
+      sumVal += dataArray[i];
+      countVal++;
+    }
+  }
+  
+  // Calcular la prominencia: qué tanto destaca el pico sobre el promedio
+  const average = countVal > 0 ? sumVal / countVal : -100;
+  const prominence = maxVal - average;
+  
+  const umbralAbsoluto = parseFloat(document.getElementById("fbSensitivity").value);
+  
+  // REGLA DE ORO: El pico debe superar el umbral Y destacar al menos 10 dB sobre el promedio
+  if (maxVal > umbralAbsoluto && prominence > 10 && maxIndex !== -1) {
+    const freq = maxIndex * (analyser.context.sampleRate / 2) / bufferLength; 
+    const banda = getBehringerBand(freq);
+    document.getElementById("alertaFeedback").textContent = "¡ACOPLE DETECTADO!"; 
+    document.getElementById("alertaFeedback").className = "fb-alert peligro";
+    document.getElementById("fbFreq").textContent = formatFreq(Math.round(freq)); 
+    document.getElementById("fbBand").textContent = formatFreq(banda);
   } else {
-    document.getElementById("alertaFeedback").textContent = "Escuchando..."; document.getElementById("alertaFeedback").className = "fb-alert";
+    document.getElementById("alertaFeedback").textContent = "Escuchando..."; 
+    document.getElementById("alertaFeedback").className = "fb-alert";
+    document.getElementById("fbFreq").textContent = "--- Hz";
+    document.getElementById("fbBand").textContent = "---";
   }
   setTimeout(detectFbLoop, 100);
 }
